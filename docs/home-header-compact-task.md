@@ -6,6 +6,7 @@
 > 分三个提交(§2.1 / §2.2 / §2.3 各一个),方便分别审查和回滚。
 > 完成后写 `docs/home-header-compact-results.md`(格式见 §7)。
 > 下文行号均按 `097e0d5`。
+> 2026-12-02 更新:用户拍板「日历收成周条后的高度保持现状」,已写进 §2.2 第 3 步(原 §4 第 1 条风险)。
 
 ---
 
@@ -40,6 +41,7 @@
 1. 头部三行改两行:进度并到「今日/日历」那一行的最右边。
 2. 月历网格向下铺到录音按钮上方 8pt,去掉 5% 比例留白。
 3. 日历 tab 的录音按钮从 72pt 缩到 56pt;今日 tab 保持 72pt。
+4. 日历收成周条后的高度保持现状(用户 2026-12-02 拍板):不随这次月历变高而变高,见 §2.2 第 3 步。
 
 ### 0.4 预期数值(理论值,实测允许 ±3pt)
 
@@ -64,6 +66,7 @@
 5. 日历 tab 展开态:月历网格底边到录音按钮顶边留 8pt;按钮直径 56pt。
 6. 切 tab 时按钮在 72pt 和 56pt 之间带动画过渡;两种尺寸下按钮底边位置一致。
 7. 今日 tab 的列表、按钮、首次语音试用提示,位置和现在一样。
+8. 日历收成周条后,周条和下方列表的位置在所有 iPhone 机型上都和现在一样。
 
 ---
 
@@ -117,6 +120,25 @@
    - `bottomBarHeight` / `listBottomInset` / `bottomListFadeHeight` **不改**:它们服务今日 tab(按钮仍是 72pt)和列表的底部留白。
 2. 底部渐隐带(`HomeView.swift` 第 684–697 行):高度按 tab 取,日历 tab 用 `calendarBottomReserve`,
    今日 tab 仍用 `bottomListFadeHeight`。这样渐隐带的顶边落在网格底边下方 8pt,不会盖住最后一行。
+3. 日历收成周条后的高度保持现状(用户 2026-12-02 拍板):
+   - 原因:`collapsedHeight`(`HomeView.swift` 第 1803 行)现在是 `max(48 + actualRowHeight, 周条实测高 + 4)`,
+     `actualRowHeight` 来自 `dayRowHeight(availableHeight: fullHeight)`。改前所有 iPhone 机型的 `dayRowHeight` 都被下限钳在 80
+     (最大的 Pro Max 算出来也只有 78.75);这次网格变高后,Plus / Pro Max 上会变成 92–96,
+     收起后周条和列表之间会多出 12–16pt 空白。
+   - 做法:`HomeLayoutMetrics` 新增
+     ```swift
+     /// 日历收成周条后的容器高度。行高部分固定用 gridMonthMinRowHeight(80),不跟随展开态行高:
+     /// 改前所有机型 dayRowHeight 都被钳在 80,这样收起后和改前完全一致(用户 2026-12-02 拍板)。
+     static func collapsedCalendarHeight(weekStripHeight: CGFloat) -> CGFloat {
+         max(calendarFixedSectionHeight + gridMonthMinRowHeight, weekStripHeight + WarmSpacing.xxs)
+     }
+     ```
+     `HomeView` 里的 `collapsedHeight` 改成调用它。
+   - `actualRowHeight`、`rowStride`、`gridOffset` **不改**,收起动画里选中周的推移距离照旧。
+   - 改写第 1798–1802 行的注释。原注释说「不能用 gridMonthMinRowHeight 兜底值,实际行高 > 80pt 时折叠容器装不下整行就截断」,
+     要改成三点:为什么现在改用固定 80(用户决定收起后保持原样);接受的代价(收起动画进行中,选中靠下的周时,
+     那一周底部最多多被裁掉 `actualRowHeight − 80`,Pro Max 上约 16pt,网格同时在淡出;任务多的周本来就比平均行高更高,
+     改前也会被裁);`weekStripHeight` 那一项的作用照旧(图例换行时不裁周条)。
 
 ### 2.3 提交三:日历 tab 录音按钮收小(`UI/Shared/DesignSystem.swift`、`UI/Home/BottomTabBar.swift`、`UI/Home/HomeView.swift`)
 
@@ -158,9 +180,9 @@ App Store 截图(`screenshots/`,之后单独重拍)、`headerTitleRowHeight` / `
 
 ## 4. 已知风险(实测后在结果文档里写明)
 
-1. **折叠态在 Pro Max 上多出约 16pt 空白。** 折叠高度是 `max(48 + dayRowHeight, 周条实测高 + 4)`(`HomeView.swift` 第 1803 行),
-   `dayRowHeight` 随网格变高而变大:Pro Max 上从 80 变成 96,周条和下方列表之间会多出约 16pt;SE 和 17 Pro 基本不变。
-   这次**不改**,截图并写出实测间距,交给用户决定。
+1. **收起动画中的裁切(用户已接受)。** 按 §2.2 第 3 步,大屏机型上收起动画进行中,如果选中的是靠下的周,
+   那一周底部会多被裁掉最多约 16pt,网格同时在淡出。在 Pro Max 上选中最后一周、慢慢下拉收起,录屏看一下,
+   在结果文档里写明是否明显;录屏不用入库,明显的话截一帧放进 shots。
 2. **按坐标点击录音按钮的 UI 测试。** `AppLaunchHelper.tapRecordFABByCoordinate()`(`VoiceTodoUITests/AppLaunchHelper.swift` 第 264 行)
    点的是「窗口中线,maxY − 52」。按 §2.3 的做法按钮底边不动,应该不受影响。跑一遍用到它的 `ScenarioTests`;
    如果有在日历 tab 上点按钮的用例,确认仍能点中。
@@ -175,6 +197,8 @@ App Store 截图(`screenshots/`,之后单独重拍)、`headerTitleRowHeight` / `
    - `calendarExpandedHeight(availableHeight: 600, selectedTab: .today) == 0`
    - `calendarExpandedHeight(availableHeight: 96, selectedTab: .calendar) == 0`(刚好等于让出的高度时返回 0)
    - `calendarBottomReserve == WarmSize.fabCompact + WarmSpacing.md * 2`
+   - `collapsedCalendarHeight(weekStripHeight: 0) == 128`(48 + 80)
+   - `collapsedCalendarHeight(weekStripHeight: 140) == 144`(周条更高时按周条)
 2. 全量单元测试:`xcodebuild test -only-testing:VoiceTodoTests`,报执行 / 失败 / 跳过数。
 3. UI 测试:跑 `ScenarioTests`,报结果;有失败的写明是不是这次改动导致的。
 
@@ -200,7 +224,7 @@ App Store 截图(`screenshots/`,之后单独重拍)、`headerTitleRowHeight` / `
 - 网格底边到录音按钮顶边的距离(应约 8pt);按钮直径(日历 tab 56,今日 tab 72)。
 - 第 1 条 before / after 用同一份数据:数出可见事件条的条数和「+N」的变化。
 - 第 2 条:英文、日文下切换行不换行、不截断,进度完整显示。
-- 第 4 条:周条底边到列表第一张卡片顶边的距离,改前、改后各多少。
+- 第 4 条:周条底边到列表第一张卡片顶边的距离,改前、改后必须相同(±1pt)。
 - 第 6 条:tab 文字没有被裁切。
 
 某一条做不到时,**不要自己换方案**:截图交回,写明实测数据。
