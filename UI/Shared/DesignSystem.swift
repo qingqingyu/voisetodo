@@ -233,6 +233,9 @@ enum WarmSize {
     /// 底部 VoiceFAB 直径（2026-07 用户反馈 68pt 在浅色玻璃材质下显眼度不足 → 72pt）。
     /// 配合 VoiceFAB 外发光圈(见 BottomTabBar.swift)提升「主操作锚点」感。
     static let fab: CGFloat = 72
+    /// 日历 tab 收小后的录音按钮直径(2026-12,docs/home-header-compact-task.md §2.3):
+    /// 日历页网格是主体,按钮让位;今日 tab 是主输入入口,仍用 `fab`(72)。
+    static let fabCompact: CGFloat = 56
     /// VoiceFAB 外发光圈在按钮单边外溢的半径(2026-07-24 抽出)。
     /// 光晕总直径 = `fab + fabHaloOverflow * 2` = 72 + 16*2 = 104。
     /// 2026-07-27 注:VoiceFAB 已改为悬浮 overlay,光晕不再占 safeAreaInset,

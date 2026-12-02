@@ -397,6 +397,49 @@ final class HomeMonthAllocatorTests: XCTestCase {
         XCTAssertNil(result.overflow)
     }
 
+    // MARK: - 第 6 组:网格铺满改造(2026-12,docs/home-header-compact-task.md §2.2/§5)
+
+    /// calendarExpandedHeight 去掉 5% 比例留白后 = 可用高度 − (88 + 8)。
+    func testCalendarExpandedHeightCalendarTab() {
+        XCTAssertEqual(
+            Metrics.calendarExpandedHeight(availableHeight: 600, selectedTab: .calendar),
+            504
+        )
+    }
+
+    /// 今日 tab 不渲染月网格,恒为 0。
+    func testCalendarExpandedHeightTodayTab() {
+        XCTAssertEqual(
+            Metrics.calendarExpandedHeight(availableHeight: 600, selectedTab: .today),
+            0
+        )
+    }
+
+    /// availableHeight 刚好等于让出的高度(88 + 8 = 96)时返回 0(严格大于才铺)。
+    func testCalendarExpandedHeightExactlyReserveReturnsZero() {
+        XCTAssertEqual(
+            Metrics.calendarExpandedHeight(availableHeight: 96, selectedTab: .calendar),
+            0
+        )
+    }
+
+    /// 让位常量组成:日历 tab 按钮收小到 fabCompact(56)+ 上下各 md(16×2)= 88。
+    func testCalendarBottomReserveComposition() {
+        XCTAssertEqual(Metrics.calendarBottomReserve, WarmSize.fabCompact + WarmSpacing.md * 2)
+        XCTAssertEqual(Metrics.calendarBottomReserve, 88)
+    }
+
+    /// 折叠态高度固定用 gridMonthMinRowHeight(80),不跟随展开态行高
+    /// (用户 2026-12-02 拍板:收起后保持现状,改前所有机型行高都钳在 80)。
+    func testCollapsedCalendarHeightUsesMinRowHeight() {
+        XCTAssertEqual(Metrics.collapsedCalendarHeight(weekStripHeight: 0), 128)
+    }
+
+    /// 周条实测高度更高时(图例换行)按周条兜底,不裁周条。
+    func testCollapsedCalendarHeightFollowsTallerWeekStrip() {
+        XCTAssertEqual(Metrics.collapsedCalendarHeight(weekStripHeight: 140), 144)
+    }
+
     // MARK: - Helpers
 
     private func allOpen(_ weeks: [[Int]]) -> [[Metrics.DayDemand]] {

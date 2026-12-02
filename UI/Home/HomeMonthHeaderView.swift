@@ -146,8 +146,6 @@ struct HomeMonthHeaderView: View {
 // MARK: - Home layout constants
 
 enum HomeLayoutMetrics {
-    /// 网格+月专属：网格占满几乎全部可用高度,留 5% 底部空白作为视觉缓冲。
-    static let gridMonthFullHeightRatio: CGFloat = 0.95
     /// 网格+月单格最小行高。
     static let gridMonthMinRowHeight: CGFloat = 80
     /// 月历表头固定段高度（星期表头 + VStack spacing + padding）≈ 48pt。
@@ -211,6 +209,15 @@ enum HomeLayoutMetrics {
     /// 引用 WarmSpacing.xxs 而非裸字面量,design system 调整 xxs 时自动跟随。
     static let monthGridPaddingHorizontal: CGFloat = WarmSpacing.xxs
 
+    // MARK: - MonthGrid 底部让位(2026-12 网格铺满改造,docs/home-header-compact-task.md §2.2)
+    /// 日历 tab 底部为录音按钮让出的高度:按钮(fabCompact 56)+ 上下各 md。
+    /// 下 md = VoiceFAB 的 .padding(.bottom)(按钮浮在 home indicator 上方);
+    /// 上 md = 光晕单边外溢(fabHaloOverflow 16,对称参与布局,按钮顶边即 reserve 顶)。
+    /// 今日 tab 不用它——按钮仍是 72pt,底部让位照旧走 bottomBarHeight(104)。
+    static let calendarBottomReserve: CGFloat = WarmSize.fabCompact + WarmSpacing.md * 2
+    /// 月历网格底边到录音按钮顶边的留白。
+    static let gridBottomGap: CGFloat = WarmSpacing.xs
+
     // MARK: - WeekStripCard(折叠态周条)布局常量
     // 集中管理 WeekStripCard 内部布局字面量,调间距改这里,不散落在 View body 里。
     /// 根 VStack spacing(7 天行 / 图例行)。
@@ -250,12 +257,29 @@ enum HomeLayoutMetrics {
     /// 月历展开态高度（容器封顶值）。
     /// 2026-07-27 注:VoiceFAB 改为悬浮 overlay 后,root ZStack 不再被 safeAreaInset
     /// 砍掉底部 144pt(旧 bottomBarHeight),传给本函数的 availableHeight 相应变大。
-    /// 需先扣掉 listBottomInset 再取比例,否则月网格底行会伸进 FAB 区域。
-    /// 当 availableHeight ≤ listBottomInset(极小窗口/横屏小高度)时返回 0,
+    ///
+    /// 2026-12 网格铺满改造(用户拍板,docs/home-header-compact-task.md §0.3 第 2 条):
+    /// 去掉 5% 比例留白,底边直接铺到录音按钮上方 8pt(gridBottomGap)。
+    /// 让出的 88 + 8 的来源(均从 safe area 底边起算):
+    ///   - calendarBottomReserve 88 = 按钮直径(fabCompact 56)
+    ///     + 下方 VoiceFAB 的 .padding(.bottom, md)(16,按钮浮在 home indicator 上方)
+    ///     + 上方光晕外溢(fabHaloOverflow 16,对称外溢参与布局,按钮顶边=88 处);
+    ///   - gridBottomGap 8 = 网格底边到按钮顶边的留白。
+    /// 当 availableHeight ≤ reserve(极小窗口/横屏小高度)时返回 0,
     /// 月网格让位给列表 —— 由调用方决定是否回退到周视图。
     static func calendarExpandedHeight(availableHeight: CGFloat, selectedTab: BottomTab) -> CGFloat {
-        guard selectedTab == .calendar, availableHeight > listBottomInset else { return 0 }
-        return (availableHeight - listBottomInset) * gridMonthFullHeightRatio
+        let reserve = calendarBottomReserve + gridBottomGap
+        guard selectedTab == .calendar, availableHeight > reserve else { return 0 }
+        return availableHeight - reserve
+    }
+
+    /// 日历收成周条后的容器高度(2026-12 用户拍板 §0.3 第 4 条:收起后保持现状,不随网格变高)。
+    /// 行高部分固定用 gridMonthMinRowHeight(80),不跟随展开态行高:
+    /// 改前所有 iPhone 机型的 dayRowHeight 都被下限钳在 80(最大的 Pro Max 也只算出 78.75),
+    /// 固定 80 保证收起后的周条/列表位置与改前完全一致。
+    /// weekStripHeight 项的作用照旧:图例 FlowLayout 换行时按周条实测高度兜底,不裁周条。
+    static func collapsedCalendarHeight(weekStripHeight: CGFloat) -> CGFloat {
+        max(calendarFixedSectionHeight + gridMonthMinRowHeight, weekStripHeight + WarmSpacing.xxs)
     }
 
     // MARK: - 注水法行高分配器常量

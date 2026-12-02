@@ -684,13 +684,18 @@ struct HomeView<Store: HomeTodoStore>: View {
             // 底部渐隐遮罩：让列表内容淡出到 Tab 簇下方，而不是被硬切。
             // 只在列表可见时显示（录音态有全屏 overlay 不需要）。
             // allowsHitTesting(false) 确保不拦截列表滚动 / 点击。
+            // 高度按 tab 取(2026-12 网格铺满改造):日历 tab 用 calendarBottomReserve(88),
+            // 渐隐带顶边正好落在网格底边下方 8pt(gridBottomGap),不会盖住月历最后一行;
+            // 今日 tab 仍用 bottomListFadeHeight(104,按钮 72pt 的让位)。
             if isListVisible {
                 LinearGradient(
                     colors: [.clear, WarmTheme.background],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: HomeLayoutMetrics.bottomListFadeHeight)
+                .frame(height: selectedBottomTab == .calendar
+                    ? HomeLayoutMetrics.calendarBottomReserve
+                    : HomeLayoutMetrics.bottomListFadeHeight)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .allowsHitTesting(false)
             }
@@ -1812,15 +1817,16 @@ struct HomeView<Store: HomeTodoStore>: View {
             // rowStride 必须与 HomeMonthHeaderView 内 VStack 的 spacing 一致(gridRowSpacing=8),
             // 否则折叠 offset 会偏移过多/过少,选中周被推出视口。
             let rowStride = actualRowHeight + HomeLayoutMetrics.gridRowSpacing
-            // 折叠态高度 = 固定段 + 1 行实际行高。不能用 gridMonthMinRowHeight 兜底值——
-            // 实际行高(随屏幕变大)会 > 80pt,折叠容器装不下整行就截断。
-            // 取 max(原固定值, WeekStripCard 实测高度 + top padding):原值服务于月网格折叠
-            // 动画的终点位置(选中行推到顶部);实测高度保证图例换行(7 种类型)时卡片不被裁切。
-            // weekStripHeight 首次布局前为 0(max 退化为原值,无副作用),PreferenceKey 上报后修正。
-            let collapsedHeight = max(
-                HomeLayoutMetrics.calendarFixedSectionHeight + actualRowHeight,
-                weekStripHeight + WarmSpacing.xxs
-            )
+            // 折叠态高度走 collapsedCalendarHeight(2026-12 用户拍板 §0.3 第 4 条):
+            // 行高部分固定用 gridMonthMinRowHeight(80),不跟随 actualRowHeight——改前所有
+            // iPhone 机型的 dayRowHeight 都被钳在 80(Pro Max 也只有 78.75),固定 80 让收起后
+            // 周条/列表位置与改前逐机型一致;网格铺满变高后 Plus/Pro Max 的 actualRowHeight
+            // 会到 92-96,若跟随它,收起后周条与列表之间会多出 12-16pt 空白。
+            // 接受的代价(用户知情):收起动画进行中,选中靠下的周时,那一周底部最多多被裁掉
+            // actualRowHeight − 80(Pro Max 约 16pt),网格同时在淡出;任务多的周本来行高
+            // 就比平均值高,改前同样会被裁。weekStripHeight 项作用照旧:图例 FlowLayout
+            // 换行(7 种类型)时不裁周条;首次布局前为 0,PreferenceKey 上报后修正。
+            let collapsedHeight = HomeLayoutMetrics.collapsedCalendarHeight(weekStripHeight: weekStripHeight)
             // today tab 不渲染月网格(if selectedBottomTab == .calendar 守卫),
             // calendarHeight 必须恒为 0——否则 calendar tab 折叠后切回 today 时
             // collapseProgress 残留(=1)会让 calendarHeight 算成 96pt,List 被压缩,
