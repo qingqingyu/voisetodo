@@ -259,8 +259,11 @@ extension AppLaunchHelper {
     ///
     /// FAB 的 a11y 元素受容器 identifier 污染会被撑成全屏帧,identifier/label 查询
     /// 命中的巨型元素 tap 落在屏幕中心而非按钮(走完 onboarding 后的 a11y 树尤其如此,
-    /// 见 S18/S19)。FAB 视觉位置是确定的:底部中央,72pt,距底 padding 16 →
-    /// 中心 y = 窗口 maxY - 52。坐标按 SE 测试机型校准(无 home indicator 安全 inset)。
+    /// 见 S18/S19)。FAB 视觉位置是确定的:底部中央,距底 padding 16 + 光晕下半外溢 16,
+    /// 中心 y = 窗口 maxY - 68(今日 tab 72pt)。maxY - 52 距中心 16pt,仍在 36pt
+    /// 半径内 → 命中(历史校准值,公式自始偏差 16pt,靠半径余量兜住)。
+    /// 日历 tab 56pt(2026-12)中心 y = maxY - 60,距 maxY - 52 为 8pt,半径 28 内
+    /// → 同一坐标仍命中。坐标按 SE 测试机型校准(无 home indicator 安全 inset)。
     func tapRecordFABByCoordinate() {
         let window = app.windows.firstMatch
         let origin = window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))

@@ -211,8 +211,11 @@ enum HomeLayoutMetrics {
 
     // MARK: - MonthGrid 底部让位(2026-12 网格铺满改造,docs/home-header-compact-task.md §2.2)
     /// 日历 tab 底部为录音按钮让出的高度:按钮(fabCompact 56)+ 上下各 md。
-    /// 下 md = VoiceFAB 的 .padding(.bottom)(按钮浮在 home indicator 上方);
-    /// 上 md = 光晕单边外溢(fabHaloOverflow 16,对称参与布局,按钮顶边即 reserve 顶)。
+    /// 自安全区底边向上的实际占位(对照 VoiceFAB 布局):0..16 底 padding(md)、
+    /// 16..32 光晕下半外溢、32..88 按钮本体(按钮顶边 = 本值 = reserve 顶)。
+    /// 注意光晕**上半**外溢(88..104)越出本值,会以约 0.22 透明度盖到网格末行
+    /// 底部约 8pt——渐隐带(顶边 88)不盖末行,但光晕这层不在本值约束内;
+    /// 观感见 §6.1 截图验收。
     /// 今日 tab 不用它——按钮仍是 72pt,底部让位照旧走 bottomBarHeight(104)。
     static let calendarBottomReserve: CGFloat = WarmSize.fabCompact + WarmSpacing.md * 2
     /// 月历网格底边到录音按钮顶边的留白。

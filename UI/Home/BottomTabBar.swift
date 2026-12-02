@@ -23,6 +23,9 @@ struct VoiceFAB: View {
     var diameter: CGFloat = WarmSize.fab
 
     @State private var breathing = false
+    /// 动效减弱时关掉尺寸切换动画(切换仍瞬时生效)。呼吸动画是既有豁免;
+    /// 本动画是用户触发的形变,按项目 motionAnim 惯例门控。
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         // ZStack 让光晕参与 layout frame:safeAreaInset 按整体尺寸占地,
@@ -64,7 +67,7 @@ struct VoiceFAB: View {
         }
         // 尺寸切换(切 tab 72↔56)自带动画,不依赖调用方有没有包 withAnimation:
         // 新增成功 toast 的「去看看」直接赋值 selectedBottomTab = .calendar,没有动画。
-        .animation(WarmAnimation.springFast, value: diameter)
+        .animation(reduceMotion ? nil : WarmAnimation.springFast, value: diameter)
         .frame(maxWidth: .infinity)
         .padding(.bottom, WarmSpacing.md)
         .accessibilityIdentifier("RecordFAB")

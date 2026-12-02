@@ -237,14 +237,15 @@ final class HomeHeaderCompactShotsTests: XCTestCase {
         }
 
         // RecordFAB 的 a11y 元素 = VoiceFAB 外层 ZStack(光晕参与布局)→
-        // width = 直径 + 光晕外溢×2(32)。
+        // 高度 = 直径 + 光晕外溢×2(32)。宽度会被 .frame(maxWidth: .infinity)
+        // 撑成全屏(容器 identifier 污染的既有记录),只信高度。
         let fab = app.otherElements["RecordFAB"].exists
             ? app.otherElements["RecordFAB"]
             : app.buttons["RecordFAB"]
         if fab.exists {
             let f = fab.frame
             lines.append(String(format: "\"fabHaloFrame\":[%.1f,%.1f,%.1f,%.1f]", f.minX, f.minY, f.width, f.height))
-            lines.append(String(format: "\"fabDiameterEst\":%.1f", f.width - 32))
+            lines.append(String(format: "\"fabDiameterEst\":%.1f", f.height - 32))
         } else {
             lines.append("\"fabHaloFrame\":null")
         }
