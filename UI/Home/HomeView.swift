@@ -991,7 +991,10 @@ struct HomeView<Store: HomeTodoStore>: View {
         // 单次计算当日统计,避免 statsHidden / progressBarRow 各调一遍。
         let dayStats = selectedDayStats()
         let statsHidden = store.todos.isEmpty || dayStats.total == 0 || calendarLoadState == .error
-        return VStack(alignment: .leading, spacing: WarmSpacing.sm) {
+        // 两行化(2026-12):上 8 + 标题行 44 + 间 8 + 切换行 32 + 下 8 = 100pt。
+        // 统计入口并进切换行右侧后,statsHidden 翻转只淡入淡出,头部高度恒定,
+        // 月历网格不再因选中日有无任务而整块重排(原独立进度行会 ±44pt)。
+        return VStack(alignment: .leading, spacing: WarmSpacing.xs) {
             // 左右分布（对齐 HTML 设计稿）：左=标题组，右=进度环+设置齿轮。
             // 拖拽时整行向上滑出 + 淡出(导航类,与当下排程动作无关)。
             HStack(alignment: .center, spacing: WarmSpacing.md) {
@@ -1045,17 +1048,14 @@ struct HomeView<Store: HomeTodoStore>: View {
                 settingsButton
             }
 
-            // 统计入口(细进度条 + X / Y 数字)独占一行,位于标题行和 tab 行之间。
-            // 进度条本身就是进度的形状,不需要再套胶囊;腾出的右上角空间留给齿轮独占。
-            // 0/0 时整行隐藏,跟 statsHidden 一起淡入淡出。
-            if !statsHidden {
-                progressBarRow(total: dayStats.total, completed: dayStats.completed)
-                    .transition(.opacity)
-            }
-
-            viewSwitcher
-                .frame(height: HomeLayoutMetrics.viewSwitcherRowHeight, alignment: .top)
-                .clipped()
+            // 统计入口(细进度条 + X / Y)2026-12 从独立行并进切换行右侧:
+            // 标题行已有额度胶囊和齿轮,不再往里加东西;并进切换行后 statsHidden
+            // 翻转只影响本行内容淡入淡出,头部总高恒 100pt(见 viewSwitcher)。
+            viewSwitcher(total: dayStats.total, completed: dayStats.completed, statsHidden: statsHidden)
+                // minHeight(不裁切)而非固定 height+clipped:WarmFont 用 relativeTo: 跟随
+                // 动态字号,固定高度加裁切会在大字号下切掉 tab 文字(文本截断零容忍)。
+                // 默认字号下行高由 viewSwitcherRowHeight(32) 兜底,内容超出时自然撑高。
+                .frame(minHeight: HomeLayoutMetrics.viewSwitcherRowHeight)
         }
         .animation(motionAnim(.easeOut(duration: 0.3)), value: statsHidden)
         // 横向 padding 与任务卡 listRowInsets 统一 lg(20pt),标题与任务卡左右边缘齐平。
@@ -1065,8 +1065,8 @@ struct HomeView<Store: HomeTodoStore>: View {
         // 影响:header 内容总宽 +8pt,ViewThatFits 竖排回退 / minimumScaleFactor 缩字
         // 触发阈值均降低(更长英文月份名/星期名才能触发),长文本场景只会更宽松。
         .padding(.horizontal, WarmSpacing.lg)
-        .padding(.top, WarmSpacing.md)
-        .padding(.bottom, WarmSpacing.sm)
+        .padding(.top, WarmSpacing.xs)
+        .padding(.bottom, WarmSpacing.xs)
         .background(
             WarmTheme.background.opacity(0.9)
                 .shadow(color: WarmTheme.shadowLight, radius: 1, y: 1)
@@ -1078,11 +1078,17 @@ struct HomeView<Store: HomeTodoStore>: View {
 
     // MARK: - View Switcher
 
-    private var viewSwitcher: some View {
+    /// 切换行:左「今日/日历」tab,右统计入口(细进度条 + X / Y)。
+    /// 改成函数以接收 headerView 单次算好的 dayStats / statsHidden,避免各算一遍。
+    private func viewSwitcher(total: Int, completed: Int, statsHidden: Bool) -> some View {
         HStack(spacing: WarmSpacing.lg) {
             switcherTab(label: String(localized: "tab.today"), tab: .today)
             switcherTab(label: String(localized: "tab.calendar"), tab: .calendar)
             Spacer()
+            if !statsHidden {
+                progressBarRow(total: total, completed: completed)
+                    .transition(.opacity)
+            }
         }
     }
 
@@ -1101,6 +1107,12 @@ struct HomeView<Store: HomeTodoStore>: View {
                 Text(label)
                     .font(WarmFont.headline(14))
                     .foregroundColor(isSelected ? WarmTheme.textPrimary : WarmTheme.textMuted)
+                    // 头部两行化(2026-12)后统计入口(固定 48pt 条 + 缩字文本)与 tab 同行:
+                    // AX4/AX5 或 SE+AX3+日文下行宽不够,未约束的 Text 会词中断行。
+                    // lineLimit+缩字(项目文本布局规则 1)让 tab 宽度不足时缩字而非换行——
+                    // 默认字号下行宽充裕,不触发缩放,零视觉变化。
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Capsule()
                     // tab 下划线用 textPrimary 而非 primary:视觉改版后 primary 收回
                     // 只用于"当前日期高亮圆 + 麦克风按钮",tab 导航属次要元素。
@@ -1590,30 +1602,29 @@ struct HomeView<Store: HomeTodoStore>: View {
         }
     }
 
-    /// 标题行下方统计入口:点击进 ReviewView(替代老右上角胶囊)。
-    /// 视觉按 HTML 设计稿 topbar.progress:[3pt 横条] X / Y。
-    /// 进度条本身就是进度的形状,不再需要 ring + capsule + chevron 三件套,
-    /// 同时把右上角空间让给齿轮按钮独占。
-    /// 0/0 时整行隐藏(statsHidden 控制)。
+    /// 切换行右侧统计入口:点击进 ReviewView(替代老右上角胶囊)。
+    /// 视觉按 HTML 设计稿 topbar.progress:[3pt 横条(固定宽 48)] X / Y。
+    /// 进度条本身就是进度的形状,不再需要 ring + capsule + chevron 三件套;
+    /// 2026-12 头部两行化后从独立行并进切换行,固定宽只占行尾一小块,
+    /// tab 文字与「X / Y」各自按需取宽,互不挤压。
+    /// 隐藏由 statsHidden 控制(切换行内淡入淡出,行高不变)。
     /// 3pt bar 不达 HIG 44pt 最小 hit target,用 frame(minHeight: 32) + contentShape(Rectangle())
-    /// 把整行抬到 32pt 可点区(同老 capsule 高度)。
+    /// 把整组抬到 32pt 可点区(同老 capsule 高度)。
     private func progressBarRow(total: Int, completed: Int) -> some View {
         let progress = total > 0 ? Double(completed) / Double(total) : 0
         return Button {
             showReviewFromStats = true
         } label: {
             HStack(spacing: WarmSpacing.sm) {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        // 轨道:浅灰,沿用项目 hairline 惯例(同老 capsule 描边 sketch.opacity(0.3))
-                        Capsule().fill(WarmTheme.sketch.opacity(0.25))
-                        // 填充:深墨色(对应 HTML --ink → textPrimary #1E2A3A)
-                        Capsule()
-                            .fill(WarmTheme.textPrimary)
-                            .frame(width: max(0, geo.size.width * progress))
-                    }
+                ZStack(alignment: .leading) {
+                    // 轨道:浅灰,沿用项目 hairline 惯例(同老 capsule 描边 sketch.opacity(0.3))
+                    Capsule().fill(WarmTheme.sketch.opacity(0.25))
+                    // 填充:深墨色(对应 HTML --ink → textPrimary #1E2A3A)
+                    Capsule()
+                        .fill(WarmTheme.textPrimary)
+                        .frame(width: max(0, HomeLayoutMetrics.headerProgressBarWidth * progress))
                 }
-                .frame(height: 3)
+                .frame(width: HomeLayoutMetrics.headerProgressBarWidth, height: 3)
                 .animation(motionAnim(.easeInOut(duration: 0.45)), value: progress)
 
                 // HTML .progress em:12px muted tabular-nums。
@@ -1624,7 +1635,13 @@ struct HomeView<Store: HomeTodoStore>: View {
                     .monospacedDigit()
                     .foregroundStyle(WarmTheme.textMuted)
                     .numberPop(trigger: confirmPopToken)
-                    .fixedSize()
+                    // 头部两行化(2026-12)后与 tab 同行:原 fixedSize(独占整行时代防换行)
+                    // 让文本零弹性,AX5+SE 下会把已缩到 0.7 地板的 tab 挤出「…」。
+                    // 改 lineLimit+缩字(项目文本布局规则 1)获得弹性——动态字体 +
+                    // 自由布局 HStack,不触发 DesignSystem 记载的 AX 布局补偿陷阱,
+                    // fixedSize 例外条款适用。默认字号下 Spacer>0 无压缩,零视觉变化。
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
             .frame(minHeight: 32)
             .contentShape(Rectangle())

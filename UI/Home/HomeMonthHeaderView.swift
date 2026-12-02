@@ -193,8 +193,15 @@ enum HomeLayoutMetrics {
 
     // MARK: - Header 常量
     static let headerTitleRowHeight: CGFloat = 50
-    static let viewSwitcherRowHeight: CGFloat = 38
+    /// 切换行(今日/日历 tab + 右侧统计入口)的最小行高。
+    /// 2026-12 头部两行化:统计入口并进本行,38→32 对齐 progressBarRow 的
+    /// frame(minHeight: 32)——进度显示/隐藏时行高恒 32,头部总高恒定。
+    static let viewSwitcherRowHeight: CGFloat = 32
     static let weeklySummaryRowHeight: CGFloat = 30
+    /// 切换行右侧统计入口里 3pt 进度条的固定宽(pt)。
+    /// 头部两行化(2026-12)后统计入口不再占满整行——固定宽让它与「X / Y」
+    /// 只占行尾一小块,tab 文字优先取宽。
+    static let headerProgressBarWidth: CGFloat = 48
 
     // MARK: - MonthGrid(展开态月历网格)布局常量
     /// 月历网格容器水平 padding(= WarmSpacing.xxs = 4pt)。
