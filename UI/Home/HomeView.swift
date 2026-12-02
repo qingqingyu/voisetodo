@@ -1605,7 +1605,12 @@ struct HomeView<Store: HomeTodoStore>: View {
         }
         addedToastActionTitle = String(localized: "home.added_toast.go_look")
         addedToastAction = {
-            selectedBottomTab = .calendar
+            // 与手点 tab(switcherTab 的 withAnimation springFast)同事务曲线:
+            // 渐隐带高度按 tab 取(104↔88),裸赋值会让带瞬跳而 FAB 缩放走 0.25s
+            // spring,两者短暂不同步;包上动画后同一 spring 驱动,观感一致。
+            withAnimation(WarmAnimation.springFast) {
+                selectedBottomTab = .calendar
+            }
             selectDay(jumpTarget)
         }
     }

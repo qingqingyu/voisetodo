@@ -217,7 +217,9 @@ enum HomeLayoutMetrics {
     /// 底部约 8pt——渐隐带(顶边 88)不盖末行,但光晕这层不在本值约束内;
     /// 观感见 §6.1 截图验收。
     /// 今日 tab 不用它——按钮仍是 72pt,底部让位照旧走 bottomBarHeight(104)。
-    static let calendarBottomReserve: CGFloat = WarmSize.fabCompact + WarmSpacing.md * 2
+    /// 组成 = 按钮(fabCompact 56)+ 下 padding(md 16)+ 光晕下半外溢(fabHaloOverflow 16):
+    /// 后两项现值恰好相等,按各自语义引用,design system 单独调其中一个时自动跟随。
+    static let calendarBottomReserve: CGFloat = WarmSize.fabCompact + WarmSpacing.md + WarmSize.fabHaloOverflow
     /// 月历网格底边到录音按钮顶边的留白。
     static let gridBottomGap: CGFloat = WarmSpacing.xs
 
