@@ -455,7 +455,10 @@ struct HomeView<Store: HomeTodoStore>: View {
         if !(showInputPanel || (selectedBottomTab == .calendar && unscheduledDrawerExpanded)) {
             VoiceFAB(
                 isDisabled: isInputEntryDisabled,
-                onTap: { openVoiceInputPanel() }
+                onTap: { openVoiceInputPanel() },
+                // 日历 tab 网格是主体,按钮收小让位(2026-12 拍板 §0.3 第 3 条):
+                // 72↔56 切换动画由 VoiceFAB 自带(底边不动,中心上移)。
+                diameter: selectedBottomTab == .calendar ? WarmSize.fabCompact : WarmSize.fab
             )
             .transition(.opacity)
         }

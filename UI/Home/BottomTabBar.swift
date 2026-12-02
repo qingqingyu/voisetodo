@@ -16,6 +16,11 @@ import SwiftUI
 struct VoiceFAB: View {
     let isDisabled: Bool
     let onTap: () -> Void
+    /// 按钮直径。今日 tab 用默认 `WarmSize.fab`(72,主输入入口);
+    /// 日历 tab 传 `WarmSize.fabCompact`(56,网格是主体,按钮让位,
+    /// docs/home-header-compact-task.md §2.3)。底边位置不随直径变
+    /// (光晕对称外溢 + 底部 padding 不变),只有中心上移。
+    var diameter: CGFloat = WarmSize.fab
 
     @State private var breathing = false
 
@@ -30,8 +35,8 @@ struct VoiceFAB: View {
             // disabled 时光晕 opacity 0.22 → 0.1,与按钮本体的 0.55 opacity 协调(明显变暗但不消失)。
             Circle()
                 .fill(WarmTheme.primary.opacity(isDisabled ? 0.1 : 0.22))
-                .frame(width: WarmSize.fab + WarmSize.fabHaloOverflow * 2,
-                       height: WarmSize.fab + WarmSize.fabHaloOverflow * 2)
+                .frame(width: diameter + WarmSize.fabHaloOverflow * 2,
+                       height: diameter + WarmSize.fabHaloOverflow * 2)
                 .blur(radius: 16)
                 .allowsHitTesting(false)
 
@@ -39,9 +44,10 @@ struct VoiceFAB: View {
             // scaleEffect 只作用于按钮 → 呼吸时光晕稳定不跟着缩放。
             Button(action: onTap) {
                 Image(systemName: "mic.fill")
-                    .font(.system(size: 28))
+                    // 图标随直径等比缩放(56pt 时约 22pt),保持 72pt 时的视觉占比。
+                    .font(.system(size: 28 * diameter / WarmSize.fab))
                     .foregroundStyle(.white)
-                    .frame(width: WarmSize.fab, height: WarmSize.fab)
+                    .frame(width: diameter, height: diameter)
                     .contentShape(.circle)
             }
             .buttonStyle(.plain)
@@ -56,6 +62,9 @@ struct VoiceFAB: View {
             .onAppear { breathing = true }
             .disabled(isDisabled)
         }
+        // 尺寸切换(切 tab 72↔56)自带动画,不依赖调用方有没有包 withAnimation:
+        // 新增成功 toast 的「去看看」直接赋值 selectedBottomTab = .calendar,没有动画。
+        .animation(WarmAnimation.springFast, value: diameter)
         .frame(maxWidth: .infinity)
         .padding(.bottom, WarmSpacing.md)
         .accessibilityIdentifier("RecordFAB")
