@@ -5,6 +5,8 @@
 > 从基线拉分支 `task/home-a11y-identifier`，**只推这个分支，不要合进 `main`**，把分支名交回，审过再合。
 > 需要 Xcode + 模拟器：要跑 UI 测试、看 a11y 层级、开 VoiceOver 走查。
 > 完成后写 `docs/home-a11y-identifier-results.md`（格式见 §6）。
+> 2026-12-09 修订（执行前）：用户决定由写这份任务书的会话自己执行，不交给另一个 AI。按会话的分支规则，改动提交在 `claude/vibrant-bohr-se1osk`，不另拉 `task/home-a11y-identifier`；"验证前不合进 `main`"不变。
+> 同日查代码后修正了四处，正文已就地改好：§2 第 3 步的判断方法、S11 另有一个过期 identifier（§2 第 6 步）、待办卡片 `TodoCell_` 不加 `.contain`（§2 第 2 步）、回归测试放进 `CalendarHomeUITests.swift`（§2 第 4 步）。
 
 ---
 
@@ -72,13 +74,20 @@ SwiftUI 里，`.accessibilityIdentifier` 挂在**本身不是 a11y 元素的容�
    `.accessibilityElement(children: .contain)`，写法照 `FirstVoiceTrialHintView.swift:98-100`。
    - 只改现在**不是** a11y 元素的容器。已经是 `.combine` / `.ignore`、或者本身就是元素（Button、加了 label 的视图）的不要动，否则 VoiceOver 的读法会变。
    - `HomeRootView` 和 `HomeView` 套的是同一棵树。两个都加 `.contain`，一个都不要删：`HomeRootView` 测试在用，删 `HomeView` 不在本次范围。
+   - **待办卡片的 `TodoCell_<n>`（`WarmTodoCard.swift:464`）不加。** 它在 List 行里，没被 `HomeRootView` 覆盖（`ScreenshotUITests.swift:306` 记录"实测存活"）。
+     现有测试按按钮和 cell 两种类型查它（`ScreenshotUITests.swift:310` 的 `app.buttons["TodoCell_0"]`、`AppLaunchHelper.swift:381` 的 `todoList.cells[...]`），加 `.contain` 会改变它的元素类型。
+     它是否盖掉了卡片里的 `TodoCheckbox_<n>`，在改后 dump 里看，结果写进结果文档，本次不处理。
 3. **改完再 dump 一次**，逐条核对 §1 第 1、2 条。
-   - 表里的内层容器，如果改前 dump 显示它本来就没覆盖子元素，就不改，在结果文档里写明。
-   - dump 里如果还发现别的首页容器在覆盖子元素（比如待办卡片 `TodoCell_<n>` 是否盖掉了 `TodoCheckbox_<n>`），按同样规则处理，逐个写进结果文档。
-4. **加一个 UI 回归测试**（放 `CalendarHomeUITests.swift` 或新文件）。在 §1 第 1 条的各状态下，逐个断言子元素 identifier `.exists`，
+   - 表里 8 个容器**全部加**。改前 dump 判断不了内层容器会不会覆盖：最外层的 `HomeRootView` 把所有子元素都盖成了自己，内层的覆盖被它挡住了，看不出来。
+     去掉外层覆盖后，内层带裸 identifier 的容器一定会接着覆盖它的子元素，所以 8 个都要加，再用改后 dump 确认所有子元素都露出来了。
+   - 某个容器加了以后 VoiceOver 行为变了（§4 第 1、2 条），就单独撤掉那一个，在结果文档里写明。
+   - dump 里如果还发现别的首页容器在覆盖子元素，按同样规则处理，逐个写进结果文档。
+4. **加一个 UI 回归测试**，放进现有的 `CalendarHomeUITests.swift`（不新建文件，免得改 `project.pbxproj`）。在 §1 第 1 条的各状态下，逐个断言子元素 identifier `.exists`，
    并断言 `HomeRootView` 容器还在。目的是以后有人再往容器上挂裸 identifier 时能马上发现。
    先等现有的首页就绪信号，再用 `.exists` 断言，不要对可能不存在的 identifier 用 `waitForExistence`。
 5. **跑全部单元测试和 UI 测试**，和基线对比。
+6. **修 S11 的过期 identifier。** `ScenarioTests.swift:425` 查的是 `MonthDay_<日期>`，但 app 里已经没有这个 identifier 了，格子现在叫 `MonthGridCell_<日期>`（`HomeMonthGridButton.swift:93`）。
+   只修覆盖问题，S11 还会在第 426 行失败。把旧名改成新名。这是过期的名字，不算 §3 说的绕路写法。
 
 ---
 
@@ -109,7 +118,7 @@ SwiftUI 里，`.accessibilityIdentifier` 挂在**本身不是 a11y 元素的容�
 ## 5. 验收
 
 - 单元测试全过（本任务不应影响单测）。
-- UI 测试：S11 由失败变通过；其余用例相对基线不新增失败。基线上已知失败的还有 S17，原因是同意卡 walker（`docs/home-header-compact-results.md:92`），与本任务无关。
+- UI 测试：S11 由失败变通过（需要 §2 第 6 步一起改）；其余用例相对基线不新增失败。基线上已知失败的还有 S17，原因是同意卡 walker（`docs/home-header-compact-results.md:92`），与本任务无关。
 - 改前 / 改后 dump 对比：§1 第 1 条的 identifier 改后都能查到，第 2 条的容器 identifier 都还在。
 - VoiceOver 走查：§4 第 1、2 条，朗读顺序和自定义动作不变。
 - 新加的回归测试在基线代码上失败、改后通过：先在基线上跑一次，证明它真能抓住问题。
