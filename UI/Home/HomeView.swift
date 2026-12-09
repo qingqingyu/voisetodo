@@ -965,6 +965,8 @@ struct HomeView<Store: HomeTodoStore>: View {
                 keyboardDismissStageTriggered = false
                 isFallbackMode = false
             }
+            // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("HomeView")
     }
 
@@ -1081,6 +1083,8 @@ struct HomeView<Store: HomeTodoStore>: View {
         )
         .offset(y: headerOffset)
         .opacity(headerOpacity)
+        // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("HomeHeader")
     }
 
@@ -2131,6 +2135,8 @@ struct HomeView<Store: HomeTodoStore>: View {
         }
         .offset(y: listOffset)
         .opacity(listOpacity)
+        // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("MonthHomeView")
         .task(id: CalendarRefreshKey(anchor: visibleMonthAnchor, todosRevision: store.todosRevision, revision: occurrenceRevision)) {
             // id 变化(todosRevision / occurrenceRevision / anchor 任一)→ 旧缓存已过期,标记 stale。

@@ -422,7 +422,8 @@ final class ScenarioTests: XCTestCase {
         XCTAssertTrue(calendarTab.exists, "应该显示日历 tab")
         calendarTab.tap()
         let today = Calendar.current.startOfDay(for: Date())
-        let todayButtonIdentifier = "MonthDay_\(today.formatted(.dateTime.year().month().day()))"
+        // 格子 identifier 已改名 MonthGridCell_(HomeMonthGridButton),旧名 MonthDay_ 在 app 里不存在。
+        let todayButtonIdentifier = "MonthGridCell_\(today.formatted(.dateTime.year().month().day()))"
         XCTAssertTrue(appHelper.app.buttons[todayButtonIdentifier].waitForExistence(timeout: 2), "应该能进入日历视图")
     }
 

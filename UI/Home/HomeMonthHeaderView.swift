@@ -638,6 +638,9 @@ struct WeekStripCard: View {
             onExpand()
         }
         .accessibilityHint(String(localized: "a11y.week_strip.hint"))
+        // .contain 放在上面的 action / hint 之后、identifier 之前:action / hint
+        // 保持改前的作用范围,只把 identifier 收到容器上,不覆盖子元素的。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("WeekStripCard")
         // 测量周条实际高度上报父容器。放在所有修饰符最外层,
         // 测的是经过上下 padding 后的最终渲染高度(周条已无卡片底/描边),

@@ -50,4 +50,67 @@ final class CalendarHomeUITests: XCTestCase {
             "下午任务应显示 15:00 时间标签"
         )
     }
+
+    // MARK: - 首页容器 identifier 不得覆盖子元素(docs/home-a11y-identifier-task.md)
+
+    /// 回归:首页容器上的 accessibilityIdentifier 曾下发覆盖所有子元素的 identifier
+    /// (子元素全变成 HomeRootView)。逐状态断言子元素 identifier 能查到、容器
+    /// identifier 仍在。导航一律按 label(改前也能导航),只有断言按 identifier。
+    /// 只用 `.exists` 轮询:对查不到的 identifier 调 waitForExistence 会 dump 整棵
+    /// a11y 树,runner 曾因此被系统杀掉(ScreenshotUITests.swift:141-143)。
+    func testHomeContainerIdentifiersDoNotOverrideChildren() throws {
+        continueAfterFailure = true // 一次列出所有查不到的 identifier
+        let today = Calendar.current.startOfDay(for: Date())
+        appHelper.launchWithPresetTodos([
+            UITestTodoPayload(title: "标识回归任务", dueDate: today, createdAt: today, sortOrder: -1),
+        ])
+        appHelper.waitForAppReady()
+        let app = appHelper.app
+
+        // 1. 今日 tab(有待办,统计入口显示)
+        XCTAssertTrue(appeared(app.staticTexts["标识回归任务"].firstMatch, timeout: 5), "预置待办应出现")
+        assertIdentifierExists(app.otherElements["HomeRootView"], "HomeRootView(容器)")
+        for id in ["RecordFAB", "TodayTabButton", "CalendarTabButton",
+                   "HomeSettingsButton", "HomeStatsBadge", "TodoCell_0"] {
+            assertIdentifierExists(app.buttons[id], id)
+        }
+
+        // 2. 日历 tab 展开:今天的格子
+        app.buttons["日历"].tap()
+        let todayCellID = "MonthGridCell_\(today.formatted(.dateTime.year().month().day()))"
+        assertIdentifierExists(app.buttons[todayCellID], todayCellID, timeout: 5)
+        assertIdentifierExists(app.otherElements["MonthHomeView"], "MonthHomeView(容器)")
+
+        // 3. 日历 tab 收起:网格中部向上拖(同 HomeHeaderCompactShotsTests.test04_Collapsed)
+        let window = app.windows.firstMatch
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
+        start.press(forDuration: 0.15, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -180)))
+        assertIdentifierExists(app.descendants(matching: .any)["WeekStripCard"], "WeekStripCard", timeout: 5)
+
+        // 4. 输入面板:按 label 点录音按钮
+        app.buttons["录音添加待办"].tap()
+        assertIdentifierExists(app.buttons["InputSwitchToKeyboard"], "InputSwitchToKeyboard", timeout: 5)
+        assertIdentifierExists(app.otherElements["BottomInputPanel"], "BottomInputPanel(容器)")
+    }
+
+    /// `.exists` 轮询,不用 waitForExistence(原因见上)。
+    private func appeared(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if element.exists { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return false
+    }
+
+    private func assertIdentifierExists(
+        _ element: XCUIElement,
+        _ name: String,
+        timeout: TimeInterval = 2,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        // firstMatch:同一 identifier 可能多处命中(如 TodoCell_0),只要求至少一个。
+        XCTAssertTrue(appeared(element.firstMatch, timeout: timeout), "应能按 identifier 查到 \(name)", file: file, line: line)
+    }
 }

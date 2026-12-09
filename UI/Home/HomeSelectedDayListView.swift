@@ -655,6 +655,8 @@ struct HomeCalendarErrorView: View {
                 .accessibilityIdentifier("HomeCalendarRetryButton")
             }
             .padding(.horizontal, WarmSpacing.xl)
+            // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("HomeCalendarErrorState")
 
             Spacer()
