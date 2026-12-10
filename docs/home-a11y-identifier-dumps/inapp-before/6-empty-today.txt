@@ -1,0 +1,11 @@
+voiceOverRunning=false
+          <AccessibilityNode> el=true id='HomeRootView' label='周四' traits=[staticText] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(20.0,78.8 42.0x26.3)
+          <AccessibilityNode> el=true id='HomeRootView' label='12月10日' traits=[staticText] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(74.0,85.8 60.7x19.3)
+          <AccessibilityNode> el=true id='HomeRootView' label='设置' traits=[button] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(338.0,70.0 44.0x44.0)
+          <AccessibilityNode> el=true id='HomeRootView' label='今日' traits=[button,selected] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(20.0,126.0 28.0x24.0)
+          <AccessibilityNode> el=true id='HomeRootView' label='日历' traits=[button] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(68.0,126.0 28.0x24.0)
+          <AccessibilityNode> el=true id='HomeRootView' label='录音添加待办' traits=[button] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(149.0,720.0 104.0x104.0)
+          <UpdateCoalescingCollectionView> el=false id='HomeRootView' traits=[none] containerType=4 navStyle=0 elementsHidden=false viewIsModal=false frame=(0.0,162.0 402.0x712.0) subviews=4 a11yElements=-1 hidden=false alpha=1.0
+                  <AccessibilityNode> el=false id='EmptyState' traits=[none] containerType=4 navStyle=2 elementsHidden=false viewIsModal=false frame=(96.0,262.0 210.0x200.0)
+                    <AccessibilityNode> el=true label='先把今天想做的事说出来' traits=[staticText] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(102.0,350.0 198.0x24.7)
+                    <AccessibilityNode> el=true label='说出来或打字，我帮你整理成待办' traits=[staticText] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(96.0,382.7 210.0x19.3)

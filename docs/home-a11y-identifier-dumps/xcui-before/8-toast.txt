@@ -1,0 +1,45 @@
+Element subtree:
+ →Application, pid: 37995, label: 'VoiceTodo'
+    Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+      Other, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, {{0.0, 0.0}, {402.0, 874.0}}
+              StaticText, {{20.0, 78.8}, {42.0, 26.3}}, identifier: 'HomeRootView', label: '周四'
+              StaticText, {{74.0, 85.8}, {60.7, 19.3}}, identifier: 'HomeRootView', label: '12月10日'
+              Button, {{338.0, 70.0}, {44.0, 44.0}}, identifier: 'HomeRootView', label: '设置'
+              Button, {{20.0, 126.0}, {28.0, 24.0}}, identifier: 'HomeRootView', label: '今日', Selected
+              Button, {{68.0, 126.0}, {28.0, 24.0}}, identifier: 'HomeRootView', label: '日历'
+              Button, {{297.3, 122.0}, {84.7, 32.0}}, identifier: 'HomeRootView', label: '0/1 已完成'
+                Button, {{297.3, 122.0}, {84.7, 32.0}}, label: '0 / 1'
+              CollectionView, {{0.0, 162.0}, {402.0, 712.0}}, identifier: 'HomeRootView'
+                Other, {{0.0, -1262.0}, {402.0, 2956.3}}
+                Cell, {{0.0, 162.0}, {402.0, 52.3}}
+                  Other, {{0.0, 162.0}, {402.0, 52.3}}
+                    Other, {{0.0, 162.0}, {402.0, 52.3}}
+                      Other, {{0.0, 162.0}, {402.0, 52.3}}
+                  Other, {{0.0, 162.0}, {402.0, 52.3}}
+                    Other, {{0.0, 162.0}, {402.0, 52.3}}
+                      Other, {{0.0, 162.0}, {402.0, 52.3}}
+                        StaticText, {{36.0, 180.5}, {23.7, 15.3}}, label: '整天'
+                Cell, {{0.0, 214.3}, {402.0, 56.0}}
+                  Other, {{0.0, 214.3}, {402.0, 56.0}}
+                    Other, {{0.0, 214.3}, {402.0, 56.0}}
+                      Other, {{0.0, 214.3}, {402.0, 56.0}}
+                  Other, {{0.0, 214.3}, {402.0, 56.0}}
+                    Other, {{0.0, 214.3}, {402.0, 56.0}}
+                      Other, {{0.0, 214.3}, {402.0, 56.0}}
+                        Button, {{0.0, 214.3}, {402.0, 56.0}}, identifier: 'TodoCell_0-TodoCell_0', label: '标识回归任务', value: 未完成、未完成
+                          Button, {{36.0, 220.3}, {44.0, 44.0}}, identifier: 'TodoCell_0', label: '未完成', value: 未完成
+                          StaticText, {{95.0, 232.0}, {115.0, 20.7}}, identifier: 'TodoCell_0', label: '标识回归任务', value: 未完成
+                            Image, {{95.0, 233.3}, {18.0, 18.0}}, identifier: 'tag', label: '标记'
+                            StaticText, {{120.0, 232.0}, {90.0, 20.7}}, label: '标识回归任务'
+                Other, {{369.0, 162.0}, {30.0, 574.0}}, label: '垂直滚动条, 1页', value: 0%
+                  Other, {{396.0, 726.0}, {3.0, 7.0}}
+                Other, {{369.0, 162.0}, {30.0, 574.0}}, label: '垂直滚动条, 1页', value: 0%
+                  Other, {{396.0, 726.0}, {3.0, 7.0}}
+              Other, {{0.0, 62.0}, {402.0, 778.0}}, identifier: 'HomeRootView'
+              Button, {{149.0, 720.0}, {104.0, 104.0}}, identifier: 'HomeRootView', label: '录音添加待办'
+              Image, {{54.6, 845.6}, {16.3, 16.3}}, identifier: 'HomeRootView', label: '已选择', Selected
+              StaticText, {{88.0, 672.0}, {126.8, 18.7}}, identifier: 'HomeRootView', label: '1 件事都记到 明天 了'
+              Button, {{296.8, 838.4}, {56.9, 30.7}}, identifier: 'HomeRootView', label: '去看看'

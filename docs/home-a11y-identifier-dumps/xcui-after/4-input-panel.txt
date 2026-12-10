@@ -1,0 +1,31 @@
+Element subtree:
+ →Application, pid: 34782, label: 'VoiceTodo'
+    Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+      Other, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'HomeRootView'
+                Other, {{0.0, 62.0}, {402.0, 100.0}}, identifier: 'HomeHeader'
+                  StaticText, {{20.0, 78.8}, {42.3, 26.3}}, label: '12月'
+                  Button, {{338.0, 70.0}, {44.0, 44.0}}, identifier: 'HomeSettingsButton', label: '设置'
+                  Button, {{20.0, 126.0}, {28.0, 24.0}}, identifier: 'TodayTabButton', label: '今日'
+                  Button, {{68.0, 126.0}, {28.0, 24.0}}, identifier: 'CalendarTabButton', label: '日历', Selected
+                  Button, {{297.3, 122.0}, {84.7, 32.0}}, identifier: 'HomeStatsBadge', label: '0/1 已完成'
+                    Button, {{297.3, 122.0}, {84.7, 32.0}}, label: '0 / 1'
+                StaticText, {{149.0, 517.0}, {104.0, 35.3}}, label: '正在聆听...'
+                StaticText, {{163.7, 592.3}, {75.0, 20.7}}, label: '明天去银行'
+                Other, {{0.0, 62.0}, {402.0, 778.0}}
+                Other, {{200.7, 450.7}, {1.0, 1.0}}, identifier: 'RecordingIndicator'
+                Other, {{0.0, 600.0}, {402.0, 274.0}}, identifier: 'BottomInputPanel'
+                  StaticText, {{182.2, 632.0}, {51.7, 15.7}}, label: '正在聆听'
+                  StaticText, {{159.0, 671.7}, {84.3, 20.3}}, label: '明天去银行'
+                  Other, {{114.0, 718.7}, {127.0, 10.7}}
+                  StaticText, {{253.0, 716.8}, {35.0, 14.3}}, label: '录音时长：3 秒'
+                  Button, {{22.0, 755.0}, {50.0, 50.0}}, identifier: 'InputPanelCloseButton', label: '关闭'
+                  Button, {{88.0, 752.0}, {292.0, 56.0}}, identifier: 'InputSendButton', label: '停止录音', Selected
+                    Image, {{207.0, 773.0}, {14.3, 14.0}}, identifier: 'checkmark', label: '已选择', Selected
+                    StaticText, {{231.2, 770.3}, {32.0, 19.3}}, label: '完成'
+                  Button, {{156.7, 808.0}, {88.7, 44.0}}, identifier: 'InputSwitchToKeyboard', label: '改用键盘'
+                    Image, {{166.3, 824.7}, {17.3, 11.0}}, identifier: 'keyboard.fill', label: 'keyboard.fill'
+                    StaticText, {{189.3, 822.8}, {48.0, 14.3}}, label: '改用键盘'

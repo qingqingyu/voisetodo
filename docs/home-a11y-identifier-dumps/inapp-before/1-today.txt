@@ -1,0 +1,10 @@
+voiceOverRunning=false
+          <AccessibilityNode> el=true id='HomeRootView' label='周四' traits=[staticText] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(20.0,78.8 42.0x26.3)
+          <AccessibilityNode> el=true id='HomeRootView' label='12月10日' traits=[staticText] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(74.0,85.8 60.7x19.3)
+          <AccessibilityNode> el=true id='HomeRootView' label='设置' traits=[button] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(338.0,70.0 44.0x44.0)
+          <AccessibilityNode> el=true id='HomeRootView' label='今日' traits=[button,selected] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(20.0,126.0 28.0x24.0)
+          <AccessibilityNode> el=true id='HomeRootView' label='日历' traits=[button] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(68.0,126.0 28.0x24.0)
+          <AccessibilityNode> el=true id='HomeRootView' label='0/1 已完成' traits=[button] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(297.3,122.0 84.7x32.0)
+          <AccessibilityNode> el=true id='HomeRootView' label='录音添加待办' traits=[button] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(149.0,720.0 104.0x104.0)
+          <UpdateCoalescingCollectionView> el=false id='HomeRootView' traits=[none] containerType=4 navStyle=0 elementsHidden=false viewIsModal=false frame=(0.0,162.0 402.0x712.0) subviews=5 a11yElements=-1 hidden=false alpha=1.0
+                  <AccessibilityNode> el=true id='TodoCell_0-TodoCell_0' label='标识回归任务' value='未完成、未完成' hint='点击查看详情、点击查看详情' traits=[button] actions=["\'未完成\'"] containerType=0 navStyle=0 elementsHidden=false viewIsModal=false frame=(0.0,214.3 402.0x56.0)

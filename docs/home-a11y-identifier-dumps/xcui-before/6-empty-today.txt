@@ -1,0 +1,32 @@
+Element subtree:
+ →Application, pid: 37794, label: 'VoiceTodo'
+    Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+      Other, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, {{0.0, 0.0}, {402.0, 874.0}}
+              StaticText, {{20.0, 78.8}, {42.0, 26.3}}, identifier: 'HomeRootView', label: '周四'
+              StaticText, {{74.0, 85.8}, {60.7, 19.3}}, identifier: 'HomeRootView', label: '12月10日'
+              Button, {{338.0, 70.0}, {44.0, 44.0}}, identifier: 'HomeRootView', label: '设置'
+              Button, {{20.0, 126.0}, {28.0, 24.0}}, identifier: 'HomeRootView', label: '今日', Selected
+              Button, {{68.0, 126.0}, {28.0, 24.0}}, identifier: 'HomeRootView', label: '日历'
+              CollectionView, {{0.0, 162.0}, {402.0, 712.0}}, identifier: 'HomeRootView'
+                Other, {{0.0, -1262.0}, {402.0, 3161.7}}
+                Cell, {{0.0, 162.0}, {402.0, 313.7}}
+                  Other, {{0.0, 162.0}, {402.0, 313.7}}
+                    Other, {{0.0, 162.0}, {402.0, 313.7}}
+                      Other, {{0.0, 162.0}, {402.0, 313.7}}
+                  Other, {{0.0, 162.0}, {402.0, 313.7}}
+                    Other, {{0.0, 162.0}, {402.0, 313.7}}
+                      Other, {{0.0, 162.0}, {402.0, 313.7}}
+                        Other, {{96.0, 262.0}, {210.0, 200.0}}, identifier: 'EmptyState'
+                          Image, {{165.0, 262.0}, {72.0, 72.0}}, identifier: 'sparkles', label: '闪光'
+                          StaticText, {{102.0, 350.0}, {198.0, 24.7}}, label: '先把今天想做的事说出来'
+                          StaticText, {{96.0, 382.7}, {210.0, 19.3}}, label: '说出来或打字，我帮你整理成待办'
+                        Image, {{193.7, 443.7}, {14.7, 18.3}}, identifier: 'EmptyState', label: '向下'
+                Other, {{369.0, 162.0}, {30.0, 574.0}}, label: '垂直滚动条, 1页', value: 0%
+                  Other, {{396.0, 726.0}, {3.0, 7.0}}
+                Other, {{369.0, 162.0}, {30.0, 574.0}}, label: '垂直滚动条, 1页', value: 0%
+                  Other, {{396.0, 726.0}, {3.0, 7.0}}
+              Other, {{0.0, 62.0}, {402.0, 778.0}}, identifier: 'HomeRootView'
+              Button, {{149.0, 720.0}, {104.0, 104.0}}, identifier: 'HomeRootView', label: '录音添加待办'
