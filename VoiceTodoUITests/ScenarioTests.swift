@@ -422,7 +422,11 @@ final class ScenarioTests: XCTestCase {
         XCTAssertTrue(calendarTab.exists, "应该显示日历 tab")
         calendarTab.tap()
         let today = Calendar.current.startOfDay(for: Date())
-        let todayButtonIdentifier = "MonthDay_\(today.formatted(.dateTime.year().month().day()))"
+        // 格子 identifier 现在是 MonthGridCell_(HomeMonthGridButton),旧名 MonthDay_ 在 app 里已不存在。
+        // identifier 里的日期由 app 按 zh-Hans 格式化(AppLaunchHelper 固定了 app 语言),
+        // 这里用同一 locale,不依赖测试进程的系统 locale。
+        let todayCell = today.formatted(.dateTime.year().month().day().locale(Locale(identifier: "zh_Hans")))
+        let todayButtonIdentifier = "MonthGridCell_\(todayCell)"
         XCTAssertTrue(appHelper.app.buttons[todayButtonIdentifier].waitForExistence(timeout: 2), "应该能进入日历视图")
     }
 

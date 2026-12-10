@@ -965,6 +965,8 @@ struct HomeView<Store: HomeTodoStore>: View {
                 keyboardDismissStageTriggered = false
                 isFallbackMode = false
             }
+            // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("HomeView")
     }
 
@@ -1081,6 +1083,8 @@ struct HomeView<Store: HomeTodoStore>: View {
         )
         .offset(y: headerOffset)
         .opacity(headerOpacity)
+        // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("HomeHeader")
     }
 
@@ -1794,6 +1798,23 @@ struct HomeView<Store: HomeTodoStore>: View {
         )
     }
 
+    /// `monthHomeView` 容器的 a11y identifier。只含一个 a11y 子元素的 `.contain` 容器会被 SwiftUI
+    /// 并入该子元素,容器 identifier 盖掉子元素自己的(实测列表的 TodoList 被换成 MonthHomeView)。
+    /// 今日 tab 下不渲染月网格,容器只有「列表」或「错误态视图」这一个 a11y 子元素,所以这两种
+    /// 情况沿用子元素自己的 identifier;其余情况容器有多个子元素、不会并入(日历 tab 的
+    /// 网格/周条 + 列表或状态视图;今日 tab 的加载态是转圈 + 文案两个子元素),才是 MonthHomeView。
+    private var monthHomeContainerAccessibilityIdentifier: String {
+        guard selectedBottomTab == .today else { return "MonthHomeView" }
+        switch calendarLoadState {
+        case .success, .empty:
+            return HomeSelectedDayListView.listAccessibilityIdentifier
+        case .error:
+            return HomeCalendarErrorView.errorStateAccessibilityIdentifier
+        case .loading:
+            return "MonthHomeView"
+        }
+    }
+
     private var monthHomeView: some View {
         let state = HomeCalendarState.make(
             store: store,
@@ -2131,7 +2152,11 @@ struct HomeView<Store: HomeTodoStore>: View {
         }
         .offset(y: listOffset)
         .opacity(listOpacity)
-        .accessibilityIdentifier("MonthHomeView")
+        // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+        // 必须排在上面 .accessibilityActions 之后:写在 .contain 之前的 a11y 修饰符照旧下发给
+        // 每个子元素(格子上才有「上个月/下个月」),写到之后只会落在容器上、子元素丢动作。
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(monthHomeContainerAccessibilityIdentifier)
         .task(id: CalendarRefreshKey(anchor: visibleMonthAnchor, todosRevision: store.todosRevision, revision: occurrenceRevision)) {
             // id 变化(todosRevision / occurrenceRevision / anchor 任一)→ 旧缓存已过期,标记 stale。
             // **不清空缓存**:列表在重查落回前继续用旧数据渲染,保住滚动位置、行不闪没

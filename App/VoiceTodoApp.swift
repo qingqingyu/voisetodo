@@ -353,6 +353,11 @@ struct VoiceTodoApp: App {
             // (coordinator.pendingIntentRecordingLaunch),展开 BottomInputPanel 后再调
             // coordinator.handleActionButtonLaunch —— 不再走 @State 中转。
             HomeView(store: todoStore, reviewStore: todoStore)
+                // identifier 挂在本身不是 a11y 元素的容器上时,会下发覆盖所有子元素的 identifier
+                // (首页子元素在 a11y 树里全变成 HomeRootView,UI 测试只能按坐标 / label 绕路)。
+                // 先 .contain 让它自成 a11y 容器,identifier 只落在容器自己身上,子元素保留各自的。
+                // 首页其余容器同理,见 docs/home-a11y-identifier-results.md。
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("HomeRootView")
         } else {
             // 未完成引导，显示占位（引导会通过 sheet 显示）

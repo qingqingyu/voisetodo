@@ -50,6 +50,11 @@ struct HomeSelectedDayListView: View {
     /// sheet 背后播完,用户看到一堆静止的行。详见 docs/confirm-sheet-success-feedback-to-list-entrance.md。
     var pendingRevealIDs: Set<UUID> = []
 
+    /// 列表的 a11y identifier。UI 测试按 `app.collectionViews["TodoList"]` 查——SwiftUI `List`
+    /// 在 a11y 树里的元素类型是 CollectionView,`app.tables` 查不到。`HomeView.monthHomeView`
+    /// 在今日 tab 下会与本列表合并成同一个 a11y 元素,须沿用同一个值,故提为常量共享。
+    static let listAccessibilityIdentifier = "TodoList"
+
     /// 选中日是否完全无 todo 数据(未完成 + 已完成 + 待处理 bucket 全空)。
     /// 用于决定 Today Section body 是否走 `emptySelectedDayRow` 空态分支。
     private var isSelectedDayCompletelyEmpty: Bool {
@@ -216,7 +221,7 @@ struct HomeSelectedDayListView: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.bottom, HomeLayoutMetrics.listBottomInset, for: .scrollContent)
         .contentMargins(.bottom, HomeLayoutMetrics.listBottomInset, for: .scrollIndicators)
-        .accessibilityIdentifier("TodoList")
+        .accessibilityIdentifier(Self.listAccessibilityIdentifier)
     }
 
     /// Today Section 拍平后的一行。tier 标签和 occurrence 混在同一个序列里,
@@ -626,6 +631,10 @@ struct HomeCalendarLoadingView: View {
 }
 
 struct HomeCalendarErrorView: View {
+    /// 错误态容器的 a11y identifier。与列表的 `HomeSelectedDayListView.listAccessibilityIdentifier`
+    /// 同理:`HomeView.monthHomeView` 在今日 tab 下会与本容器合并成同一个 a11y 元素,须沿用同一个值。
+    static let errorStateAccessibilityIdentifier = "HomeCalendarErrorState"
+
     let onRetry: () -> Void
 
     var body: some View {
@@ -655,7 +664,9 @@ struct HomeCalendarErrorView: View {
                 .accessibilityIdentifier("HomeCalendarRetryButton")
             }
             .padding(.horizontal, WarmSpacing.xl)
-            .accessibilityIdentifier("HomeCalendarErrorState")
+            // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(Self.errorStateAccessibilityIdentifier)
 
             Spacer()
         }

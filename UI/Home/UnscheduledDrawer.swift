@@ -134,6 +134,8 @@ struct UnscheduledDrawer: View {
                 .stroke(WarmTheme.primary, lineWidth: 2)
             }
         }
+        // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("UnscheduledDrawer")
     }
 

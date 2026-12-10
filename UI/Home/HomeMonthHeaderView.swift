@@ -638,6 +638,12 @@ struct WeekStripCard: View {
             onExpand()
         }
         .accessibilityHint(String(localized: "a11y.week_strip.hint"))
+        // 这里刻意不加 .accessibilityElement(children: .contain)(首页其余容器的做法,见 VoiceTodoApp
+        // HomeRootView 处)。周条一旦自成 a11y 容器,MonthHomeView 下发的「上一周/下一周」就会截在
+        // 这个无 label 的容器上(VoiceOver 聚焦不到),日期按钮与图例随之丢掉切周动作。周条自己的
+        // 「展开整月」和提示写在 .contain 之前,照旧下发给子元素,不受影响。代价是 WeekStripCard 这个
+        // identifier 仍落在 7 个日期按钮和图例文字上(它们没有自己的 identifier,没有东西被盖)。
+        // 实测记录见 docs/home-a11y-identifier-results.md。
         .accessibilityIdentifier("WeekStripCard")
         // 测量周条实际高度上报父容器。放在所有修饰符最外层,
         // 测的是经过上下 padding 后的最终渲染高度(周条已无卡片底/描边),
