@@ -65,6 +65,23 @@ enabled = true
 #   (与护栏评测同通道);ZAI_ANTHROPIC 条目换 glm-5.3-flash 做 p3 回落(35s,
 #   key 2 独立限流池)。回滚 = git revert 本提交 + redeploy。注意:光 DELETE
 #   admin override 切不回 air——10-24 是条目内换模型,p1 仍指向 flash。
+#   2026-12-17 部署:第一席加 DeepSeek 官方直连(DEEPSEEK_DIRECT,prio 1)。背景:OR
+#   生产 key 自 12-04 起 401 失效 13 天无告警,解析全压第二席 glm-5.3-flash(avg
+#   10.5s、25% 超 35s),用户等 36s 收 503。OR key 已换新;直连与 OR 同系列但通道/
+#   账号/key 完全独立:直连模型名用官方的 deepseek-flash(官方文档 =
+#   DeepSeek-V4.1-Flash-1017);OR 条目的不带后缀别名可能已漂到 -1214 快照,与
+#   11-04 评测的 -1017 不是同一版本(待钉快照)。依据
+#   eval/results/ds-direct-nothink-2026-12-17T14-47-12:gate PASS 96/97,P50
+#   0.7s/P95 1.4s/零超时(本机进程内直连测得,不含边缘出口链路)。extraBody 必须显
+#   式关思考——默认开思考既慢(P50 1.0s)又多错一条(ja-037),ds-direct-think 组 gate
+#   FAIL。生效步骤(必做):redeploy 后 POST /v1/admin/providers/primary
+#   {"primaryId":"DEEPSEEK_DIRECT"}(带 X-Admin-Token)。新条目无延迟样本落在 cold
+#   桶,排在 warm 的 OR/flash 之后,不钉头不会自动做第一席;钉后 OR 退居第二席。回
+#   滚 = 同一端点 POST {"primaryId":"OR_DEEPSEEK_FLASH"}(免部署;其他 isolate 最
+#   迟 30s 缓存过期 + KV 传播最多 60s 生效);摘条目 = enabled:false + redeploy。
+#   成本:直连 $0.15/$0.60 每百万(低谷),约 OR 的 2.5 倍(OR 0.05/0.48 取自
+#   2026-12-17 openrouter.ai/api/v1/models 实测;按 eval/README §5 口径 5–6k 入/
+#   250 出估算),单次 <$0.002 可忽略。
 #   DAILY_REQUEST_LIMIT = "3"     PAID_DAILY_LIMIT = "100"
 #
 # 每设备每天调用上限（按 X-Device-ID 计；需配置 RATE_LIMIT_KV 才生效）
@@ -165,7 +182,7 @@ TELEMETRY_DAILY_LIMIT = "500"
 # secret 不落本文件,此行保持注释。
 # LOG_HASH_SALT = "please-generate-a-unique-salt"
 
-# ─── Provider 路由（z.ai Anthropic 兼容端点 + OpenAI 兼容中转） ────────────────
+# ─── Provider 路由（DeepSeek 官方直连 + z.ai Anthropic + OpenAI 兼容端点） ─────
 # 密钥不写在此处，通过 `wrangler secret put <secretName>` 注入。
 #
 # ⚠️ 2026-10-20 Sonnet 条目换独立 key（PROVIDER_KEY_ZAI_ANTHROPIC_2，已验证
@@ -214,6 +231,22 @@ ALERT_EXTRACT_P95_MS = "20000"
 ALERT_EXTRACT_SUCCESS_MIN = "0.9"
 PROVIDERS = '''
 [
+  {
+    "id": "DEEPSEEK_DIRECT",
+    "type": "openai",
+    "url": "https://api.deepseek.com/chat/completions",
+    "model": "deepseek-flash",
+    "priority": 1,
+    "weight": 10,
+    "enabled": true,
+    "secretName": "PROVIDER_KEY_DEEPSEEK_DIRECT",
+    "timeoutMs": 30000,
+    "extraBody": {
+      "thinking": {
+        "type": "disabled"
+      }
+    }
+  },
   {
     "id": "ZAI_ANTHROPIC",
     "type": "anthropic",
