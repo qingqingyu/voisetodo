@@ -69,6 +69,35 @@
 - 准备 wow GIF(15s demo,一句话拆 5 条)— **分镜见 `PROMOTION_COPY.md` §1.3**
 - App Store 文案与截图 — **见 `PROMOTION_COPY.md` §2**
 
+### Reddit 账号养号规则(Gating — 不达标不发主帖、不提产品)
+
+> 来源: 2026-12 实战教训。账号 u/TechCrafterpro(注册 1 年、karma 2)在约 10 天内于多个 sub 集中发评论,其中数条带 "I built a small app",虽全部自曝开发者身份且从未贴链接,仍被全站 shadowban(未登录访问主页显示 "This account has been banned";此前评论浏览量长期 0–3)。已于 2026-12-18 经 reddit.com/appeals 提交申诉,结果待定。
+
+**门槛(全部满足才进入 Week 1)**
+
+- [ ] karma ≥ 50(部分 sub 的 AutoMod 门槛更高,发帖前逐个核对 sidebar / rules)
+- [ ] 连续 1–2 周纯参与(只答问题,不提产品、不贴链接)
+- [ ] 无痕窗口抽查最近 3 条评论均可见,且浏览量正常(不再是 0–3)
+
+**日常节奏**
+
+- 每天 3–5 条评论,条与条之间隔开数分钟;不要沉寂账号突然在一天内跨多个 sub 密集发言
+- 优先回复发帖 1 小时内、评论少的帖子;攒 karma 期选审核宽松的大 sub(r/AskReddit、r/NoStupidQuestions、r/CasualConversation)
+- 用自己的话写,不同评论避免相同结构和句式(批量感是被判 spam 的主要信号之一)
+- 达标后提产品的比例 ≤ 1/10,且只在楼主明确在找工具时提;永远自曝 "I built",链接只在被追问时于回复中给出
+
+**判断帖子要不要回(3 秒过滤)**
+
+- 跳过: android 版块 / Hiring、Job 类 flair / 未成年人或心理危机求助 / 他人的自荐帖(只交流,不推自己) / 我们不支持的语言需求
+- 可提产品: 楼主问「有什么 app」、痛点是「记不住、脑子太满、打字太慢」
+- 只记产品线索不回: 痛点是提醒强度、多语言日期识别等当前不支持的需求
+
+**异常处理**
+
+- 出现 "rate limited, take a break" 只是临时频率限制,停几分钟即可,不是封号
+- 评论浏览量持续 0–3 → 立即用无痕窗口打开 `reddit.com/user/<用户名>` 自查;显示 banned 即为 shadowban → 只能走 reddit.com/appeals,申诉期间该号停止一切发言
+- 被封后不注册新号规避(ban evasion 会被设备/网络关联,新号同样被封,且断送申诉)
+
 ### Week 1: r/iosapps(16k,容错最高)
 
 - 帖: "I built a voice-first todo app that turns one ramble into structured todos"
@@ -155,6 +184,7 @@ install → first_record → wow_shown → quota_hit(3/day 撞墙)
 - 每个 sub 发帖前读 mod rules + 最近被删帖
 - 遵守 10% self-promo rule(其余 90% 时间参与社区评论)
 - 被 ban 记录原因,其他 sub 避免重复
+- 全站 shadowban 的预防与处理见 §3「Reddit 账号养号规则」(2026-12 已实际发生一次)
 
 ## 6. 4 周后:第二波渠道(假设成立时)
 
