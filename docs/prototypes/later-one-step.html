@@ -60,8 +60,14 @@ h1 span{display:inline-block}
 .tier{height:28px;padding:0 16px;display:flex;align-items:center;font-size:12px;letter-spacing:.06em;color:var(--t3);background:var(--sub)}
 .card>:first-child{border-radius:16px 16px 0 0}.card>:last-child{border-radius:0 0 16px 16px}.card>:only-child{border-radius:16px}
 .row{position:relative;overflow:hidden;background:var(--card);touch-action:pan-y}
-.row.R,.row.L{background:var(--bg)}
-.front{position:relative;display:flow-root;background:var(--card);padding:0 12px 0 4px}
+/* 滑开时：滑走的那一行四个角都是圆的，按钮露在它后面 */
+.row.R,.row.L{background:none;overflow:visible}
+.card>:first-child{--br:16px 16px 0 0}.card>:last-child{--br:0 0 16px 16px}.card>:only-child{--br:16px}
+.front{position:relative;display:flow-root;background:var(--card);padding:0 12px 0 4px;border-radius:var(--br,0);transition:border-radius .2s}
+.slid .front{border-radius:16px}
+.card>*{transition:border-radius .2s}
+.card>:has(+.slid.R){border-bottom-left-radius:16px}.slid.R+*{border-top-left-radius:16px}
+.card>:has(+.slid.L){border-bottom-right-radius:16px}.slid.L+*{border-top-right-radius:16px}
 .row:not(:last-child):not(.nohair) .front::after{content:"";position:absolute;left:58px;right:12px;bottom:0;height:.5px;background:var(--hair)}
 .line{display:flex;align-items:center;min-height:56px;padding:6px 0}
 .chk{width:48px;height:44px;display:grid;place-items:center;flex:none}
@@ -422,7 +428,7 @@ list.addEventListener('click',e=>{
   if(+r.dataset.x)return settle(r,0);
   if(r.classList.contains('on')||r.classList.contains('open')||calm())return;
   /* 点一下行:露个边,提示这里能往右拉 */
-  r.classList.add('R');r.querySelector('.front').animate([{transform:'none'},{transform:'translateX(56px)'},{transform:'none'}],{duration:620,easing:'ease-in-out'}).onfinish=()=>{if(!+r.dataset.x)r.classList.remove('R')};
+  r.classList.add('R','slid');wait(320,()=>+r.dataset.x||r.classList.remove('slid'));r.querySelector('.front').animate([{transform:'none'},{transform:'translateX(56px)'},{transform:'none'}],{duration:620,easing:'ease-in-out'}).onfinish=()=>{if(!+r.dataset.x)r.classList.remove('R')};
 },true);
 list.addEventListener('keydown',e=>{const r=e.target;if(!r.classList?.contains('row')||r.classList.contains('on'))return;
   if(e.key==='ArrowRight'){e.preventDefault();stop();openSplit(r.dataset.id)}
@@ -430,9 +436,9 @@ list.addEventListener('keydown',e=>{const r=e.target;if(!r.classList?.contains('
 
 /* ---------- 左右滑 ---------- */
 const REST=72, RESTR=108, FULL=132;
-function setX(r,x){r.dataset.x=x;r.style.setProperty('--x',Math.max(72,x)+'px');r.querySelector('.front').style.transform=x?`translateX(${x}px)`:'';if(x){r.classList.toggle('R',x>0);r.classList.toggle('L',x<0)}r.classList.toggle('hit',Math.abs(x)>FULL)}
+function setX(r,x){r.dataset.x=x;r.style.setProperty('--x',Math.max(72,x)+'px');r.querySelector('.front').style.transform=x?`translateX(${x}px)`:'';if(x){r.classList.toggle('R',x>0);r.classList.toggle('L',x<0)}r.classList.toggle('slid',!!x);r.classList.toggle('hit',Math.abs(x)>FULL)}
 function settle(r,x,then){
-  const f=r.querySelector('.front'), a=+r.dataset.x||0; r.dataset.x=x; r.style.removeProperty('--x'); r.classList.remove('hit');
+  const f=r.querySelector('.front'), a=+r.dataset.x||0; r.dataset.x=x; r.style.removeProperty('--x'); r.classList.remove('hit'); r.classList.toggle('slid',!!x);
   f.style.transform=x?`translateX(${x}px)`:'';
   const end=()=>{if(!x)r.classList.remove('R','L');then?.()};
   if(calm())return end();
