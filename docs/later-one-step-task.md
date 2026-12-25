@@ -12,7 +12,7 @@
 
 ### 0.1 做完以后你会看到
 
-1. **右滑，露出一个台阶小图标。** 稍后里的任务往右滑，左边露出一个橙色细线的台阶图标，没有底色，也没有字。滑开的地方都是圆角。点它，或者一滑到底，任务下面就地展开三步，第一步已经选好。
+1. **右滑，露出一个清单小图标。** 稍后里的任务往右滑，左边露出一个橙色细线的清单图标，没有底色，也没有字。滑开的地方都是圆角。点它，或者一滑到底，任务下面就地展开三步，第一步已经选好。
 2. **只有一步进今天。** 点「今天先做这步」，这一步出现在今天，下面小字写「整理旧照片并导出备份 · 1/3」。原任务先收起来，稍后不会变长。
 3. **做完一步，递上下一步。** 底部提示「做完 1/3。下一步：筛掉重复和废片」，右边是「接着做」。不点也行，原任务回到稍后，下一步写在它下面。
 4. **当天没做，自动收回。** 第二天这一步不再出现，原任务回到稍后，还是同一步等着。不算过期。
@@ -20,8 +20,8 @@
 
 ### 0.2 图标和圆角
 
-图标是一段台阶，意思是一步一步来。它和任务前面的房子、标签、公文包是同一种画法：细线条，没有底色。颜色和「今天做」一样，是橙色。
-之前的深色圆底剪刀不用了。复盘里的「拆小」现在也是剪刀，会一起换成台阶，同一个动作只留一个图标。
+图标是一份缩进的清单：上面一条，下面两条往里缩，意思是一件事拆成几条。它和任务前面的房子、标签、公文包是同一种画法：细线条，没有底色。颜色和「今天做」一样，是橙色。
+之前的深色圆底剪刀不用了。复盘里的「拆小」现在也是剪刀，会一起换成这个，同一个动作只留一个图标。
 字还留在两个地方：长按菜单里（忘了图标是什么意思时能看到），以及 VoiceOver 朗读。左滑「删除」的按钮不动。
 
 滑开时，滑走的那一行和它留下的空位原来是直角，现在都是圆角，和卡片外圈一样大（16）。左滑删除时也一样。
@@ -160,7 +160,7 @@
           Label {
               Text(String(localized: "review.flow.triage.action.split"))
           } icon: {
-              Image("LaterSplit").renderingMode(.original)   // 颜色画在图里，原因见 §4
+              Image(uiImage: LaterStepIcon.swipe)   // 颜色画在图里，原因见 §4
           }
       }
       .labelStyle(.iconOnly)          // 只留图标；VoiceOver 仍读「拆小」
@@ -168,8 +168,10 @@
   }
   ```
 
-- 图标自己画，放进 `VoiceTodo/Assets.xcassets/LaterSplit.imageset`，SVG，保留矢量。24×24，线宽 1.7，圆头圆角，不填充，颜色 `#C44F35`（同 `WarmTheme.primaryText`）。路径：`M4 19.5v-4.8h5.3V9.9h5.4V5H20v14.5z`。
-- 长按菜单和复盘用同一张图，加 `.renderingMode(.template)`，颜色跟着各自的位置走。复盘是 `ReviewStepTriage.swift` 的 `padSplitButton`（739），白色圆底不变，和旁边三个按钮一致。
+- 图标用系统符号 `list.bullet.indent`，和分类图标的 `house`、`tag`、`briefcase` 是同一套，细节以系统符号为准，和原型画的会有一点出入。在 `LaterStepViews.swift` 里放一个 `LaterStepIcon`：
+  - `name` 是符号名，长按菜单和复盘直接用。
+  - `swipe` 给滑动按钮用：`UIImage(systemName:withConfiguration:)`，20pt、regular，再 `withTintColor(UIColor(WarmTheme.primaryText), renderingMode: .alwaysOriginal)`。
+- 复盘的 `padSplitButton`（`ReviewStepTriage.swift` 739）把 `"scissors"` 换成同一个符号名。白色圆底不变，和旁边三个按钮一致。
 - `UI/Shared/GroupedCardRow.swift` 加滑开时的圆角。现在行底是自己画的（`listRowBackground`），只有整张卡的头尾是圆角，中间的行一滑开就是直角。
   - 行底抽成一个小视图，用 `onGeometryChange` 看自己有没有横向移动、往哪边。坐标用列表自己的（`.named`），不用 `.global`，不然整页横移时所有行都会变圆。状态放在行底里面，滑动途中不重画整行。
   - 滑开的行：四个角都用 `WarmRadius.section`，0.2 秒过渡，收回时变回原样。
@@ -214,7 +216,7 @@
 ## 4. 风险
 
 1. **滑动可能卡。** 有人报过 iOS 26.6 上，行高不一样的列表慢慢拖滑动按钮会卡（[Apple 论坛 843465](https://developer.apple.com/forums/thread/843465)），官方没有回复。现在的列表已经有两种行高，展开区会更高，真机重点看。
-2. **图标可能带上字、变白，或者多出一个底。** iOS 26 的滑动按钮默认是图标加字，[去掉字的写法](https://nilcoalescing.com/blog/ShowIconsOnlyInSwiftUISwipeActionsOnIOS26)来自网上资料。系统还会把滑动按钮里的符号图标一律变成白色，改颜色不管用，所以用自带颜色的图片（[Apple 论坛 773175](https://developer.apple.com/forums/thread/773175)，只看到搜索摘要）。都没在真机上试过。万一去不掉底，就用浅橙底（`WarmTheme.primaryTint`）配橙色图标，不回到深色底。
+2. **图标可能带上字、变白，或者多出一个底。** iOS 26 的滑动按钮默认是图标加字，[去掉字的写法](https://nilcoalescing.com/blog/ShowIconsOnlyInSwiftUISwipeActionsOnIOS26)来自网上资料。系统还会把滑动按钮里的符号图标一律变成白色，改颜色不管用，所以用自带颜色的图片（[Apple 论坛 773175](https://developer.apple.com/forums/thread/773175)，只看到搜索摘要）。都没在真机上试过。去不掉底，就用浅橙底（`WarmTheme.primaryTint`）配橙色图标；图标还是变白，就用橙底（`WarmTheme.primaryDark`）配白色图标。都不回到深色底。
 3. **滑开时的圆角可能量不到。** iOS 26 的邮件 App 滑动时，行会自动变圆角，自己画的行底多半没有这个效果（[Apple 论坛 811328](https://developer.apple.com/forums/thread/811328)，只看到搜索摘要，没读到原文）。自己量横向位移的办法也没找到能确认的资料，所以做 C 时先试这一条。量不到，就往上找到系统的 `UICollectionViewCell`，看 `configurationState.isSwiped`。还不行就先保持直角，功能不受影响。iOS 27 有现成的回调 [`onPresentationChanged`](https://developer.apple.com/documentation/swiftui/view/swipeactions(edge:allowsfullswipe:content:onpresentationchanged:))，但 App 最低支持 iOS 26，不能只靠它。
 4. **「已经够小」不一定判得准。** 拿 10 个真实标题试，5 大 5 小。不准再改代理的提示词。
 5. **旧数据升级。** 用带数据的上一版覆盖安装，App 和小组件都要能打开。
@@ -238,7 +240,7 @@
 |---|---|---|
 | A | 在 Xcode 断点里执行 `AppGroupConfig.setAIConsentGranted(false)`，再去复盘点「拆小」 | 直接是手写，没有请求发出去 |
 | B | 用带数据的上一版覆盖安装 | 任务都在，小组件正常 |
-| C | 稍后里慢慢右滑、快速一滑到底，各 5 次 | 只有橙色细线的台阶，没有字，没有深色圆底；不卡；一滑到底直接展开 |
+| C | 稍后里慢慢右滑、快速一滑到底，各 5 次 | 只有橙色细线的清单图标，没有字，没有深色圆底；不卡；一滑到底直接展开 |
 | C | 滑开第一行、中间一行、最后一行，左右各一次 | 滑走的那一行四个角是圆的，上下两行朝着空位的角也是圆的；收回后还是一整张卡，没有缺口 |
 | C | 点「今天先做这步」，再点「撤销」 | 今天多一步、稍后少一件；撤销后完全复原 |
 | C | 拿一步以后看桌面小组件 | 只有那一步，没有原任务 |
