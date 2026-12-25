@@ -1206,19 +1206,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After Apple converts your voice to text, that text is sent to our server and forwarded to a third-party AI provider to structure your todos. Audio is never stored, and your content is never used to train AI."
+            "value" : "Apple converts your voice to text. When you use AI features, what you say, the title of a todo you split, your review notes, and a few common words and counts are sent to our server and forwarded to a third-party AI provider. Audio is never stored, and your content is never used to train AI."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声はAppleによってテキストに変換され、そのテキストは当社のサーバー経由でサードパーティのAIプロバイダーに送信され、ToDoとして整理されます。音声は保存されず、内容もAIの学習には使われません。"
+            "value" : "音声はAppleによってテキストに変換されます。AI機能を使うと、話した内容、分割するToDoのタイトル、ふりかえりのメモ、少数のよく使う単語と件数が、当社のサーバー経由でサードパーティのAIプロバイダーに送信されます。音声は保存されず、内容もAIの学習には使われません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "语音由 Apple 转成文字后，文字将发送到我们的服务器，并转发给第三方 AI 服务商解析成待办。音频不会存储，内容不用于训练 AI。"
+            "value" : "语音由 Apple 转成文字。使用 AI 功能时，你说的话、要拆小的待办标题、复盘笔记，以及少量常用词和统计数字，会发送到我们的服务器，并转发给第三方 AI 服务商处理。音频不会存储，内容不用于训练 AI。"
           }
         }
       }
@@ -1250,19 +1250,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turning speech into structured todos requires sending the text to a third-party AI provider. Without agreeing, voice organizing won't be available. Your saved todos stay on your device."
+            "value" : "Organizing speech, splitting todos and analyzing reviews require sending text to a third-party AI provider. Without agreeing, these features won't be available. Your saved todos stay on your device."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声をToDoに整理するには、テキストをサードパーティのAIプロバイダーへ送信する必要があります。同意しない場合、音声整理はご利用いただけません。保存済みのToDoは端末内に残ります。"
+            "value" : "音声の整理、ToDoの分割、ふりかえりの分析には、テキストをサードパーティのAIプロバイダーへ送信する必要があります。同意しない場合、これらの機能はご利用いただけません。保存済みのToDoは端末内に残ります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把语音整理成待办，需要把文字发给第三方 AI 服务商处理。不同意则无法使用语音整理；你已保存的待办仍只留在本机。"
+            "value" : "整理语音、拆小待办和分析复盘，都需要把文字发给第三方 AI 服务商处理。不同意则无法使用这些功能；你已保存的待办仍只留在本机。"
           }
         }
       }
@@ -1284,7 +1284,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要同意才能使用语音整理"
+            "value" : "需要同意才能使用 AI 功能"
           }
         }
       }

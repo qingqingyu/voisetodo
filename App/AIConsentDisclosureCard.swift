@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 「转写文本发送第三方 AI 处理」披露卡(App Store 审核指南 5.1.1:数据离开设备
+/// 「内容发送第三方 AI 处理」披露卡(语音转写、拆小、复盘)(App Store 审核指南 5.1.1:数据离开设备
 /// 前须明确告知并取得同意)。同一组件两个场景复用,披露口径单一事实源:
 /// - Onboarding 权限步(未同意时替代权限卡展示,同意后进入系统权限申请);
 /// - 运行时 gate sheet(AppCoordinator.ensureAIConsent,覆盖跳过 onboarding 的路径)。
@@ -34,8 +34,8 @@ struct AIConsentDisclosureCard: View {
                 .font(.system(size: 13, weight: .regular, design: .rounded))
                 .foregroundColor(WarmTheme.textSecondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(6)
-                .minimumScaleFactor(0.8)
+                // 披露文字必须完整可读:不限行数,也不许被容器压缩截断。
+                .fixedSize(horizontal: false, vertical: true)
 
             Link(
                 String(localized: "paywall.legal.privacy_link"),
@@ -118,8 +118,8 @@ struct AIConsentSheet: View {
             onDecline: { coordinator.handleAIConsentDismissed(granted: false) }
         )
         .padding(.vertical, WarmSpacing.lg)
-        // 两档可拖:常规字号 430 一屏;AX 大字号(ja/en 长文案)放不下时
+        // 两档可拖:常规字号 480 一屏;AX 大字号(ja/en 长文案)放不下时
         // 用户可上拖到 large——固定单档会在动态字体下裁掉同意按钮。
-        .presentationDetents([.height(430), .large])
+        .presentationDetents([.height(480), .large])
     }
 }

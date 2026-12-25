@@ -165,8 +165,8 @@ https://qingqingyu.github.io/voicetodo-privacy/
 | Siri AddTodoIntent | 扩展进程读 `AppGroupConfig.aiConsentGranted`;未同意→原文存 pending(永不丢话)+ dialog 引导进 app |
 
 - 同意标志:`aiProcessingConsentGranted`(App Group UserDefaults,`Store/AppGroupConfig.swift`),缺省 false,不做隐式默认同意。
-- 披露口径(单一事实源 `aiconsent.body`,三语):文字经服务器转发第三方 AI 服务商;音频不存储;不用于训练。政策页同步泛称(不再点名具体 AI 厂商,实际 provider 以 wrangler.toml 为准)。
-- **答辩口径**(若审核问「数据发给 AI?」):app 内发送前有显式披露与同意(onboarding + 运行时 gate),Siri 路径未同意不发送;隐私政策 §Transcript text 描述同一链路与留存;隐私标签按 processor 形态并入 Other User Content,不关联身份、不追踪。
+- 披露口径(单一事实源 `aiconsent.body`,三语):使用 AI 功能时,转写文本、要拆小的待办标题、复盘笔记,以及少量常用词和统计数字,经服务器转发第三方 AI 服务商;音频不存储;不用于训练。政策页同步泛称(不再点名具体 AI 厂商,实际 provider 以 wrangler.toml 为准)。
+- **答辩口径**(若审核问「数据发给 AI?」):app 内发送前有显式披露与同意(onboarding + 运行时 gate),Siri 路径未同意不发送;隐私政策 §Transcript text 与 §Other content sent for AI features 描述同一链路与留存;隐私标签按 processor 形态并入 Other User Content,不关联身份、不追踪。
 
 ---
 
