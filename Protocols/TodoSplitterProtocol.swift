@@ -15,6 +15,19 @@ protocol TodoSplitterProtocol {
     ///   - input: 任务标题,或用户说的一整段话
     ///   - locale: 内容语言(选择匹配的 split prompt)
     ///   - wantsAlternative: true = 「换一批」——要求与上次不同角度的拆法
+    ///   - allowsSingleStep: true = 本来就很小的事可以只返回一条(它自己),调用方据此提示不用拆
     /// - Returns: 拆好的步骤标题(2-4 条)。解析出空数组视为失败,实现方抛错而非返回空。
-    func splitSteps(for input: String, locale: Locale, wantsAlternative: Bool) async throws -> [String]
+    func splitSteps(
+        for input: String,
+        locale: Locale,
+        wantsAlternative: Bool,
+        allowsSingleStep: Bool
+    ) async throws -> [String]
+}
+
+extension TodoSplitterProtocol {
+    /// 复盘「拆小」用:总是要拆开。
+    func splitSteps(for input: String, locale: Locale, wantsAlternative: Bool) async throws -> [String] {
+        try await splitSteps(for: input, locale: locale, wantsAlternative: wantsAlternative, allowsSingleStep: false)
+    }
 }

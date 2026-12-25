@@ -61,6 +61,21 @@ struct HomeCalendarState {
         return selectedDate.formatted(.dateTime.month().day().weekday(.wide))
     }
 
+    /// 去掉该藏的条目(`LaterSteps.hiddenIDs`:原任务和拿出来的那一步只露一个)。
+    static func removing(_ hiddenIDs: Set<UUID>, from todos: [TodoItemData]) -> [TodoItemData] {
+        hiddenIDs.isEmpty ? todos : todos.filter { !hiddenIDs.contains($0.id) }
+    }
+
+    /// 有日期的行来自月历缓存而不是 `store.todos`,要一起去掉。
+    static func removing(
+        _ hiddenIDs: Set<UUID>,
+        from occurrencesByDay: [String: [TodoOccurrenceData]]
+    ) -> [String: [TodoOccurrenceData]] {
+        guard !hiddenIDs.isEmpty else { return occurrencesByDay }
+        return occurrencesByDay.mapValues { $0.filter { !hiddenIDs.contains($0.todo.id) } }
+    }
+
+    /// - Parameter hiddenIDs: 不显示的条目,列表和月历格子都不出现。
     static func make<Store: HomeTodoStore>(
         store: Store,
         selectedDate: Date,
@@ -69,19 +84,20 @@ struct HomeCalendarState {
         completedUnscheduledByDay: [String: [TodoItemData]],
         calendar: Calendar,
         now: Date = Date(),
-        deferredCompletionIDs: Set<UUID> = []
+        deferredCompletionIDs: Set<UUID> = [],
+        hiddenIDs: Set<UUID> = []
     ) -> HomeCalendarState {
         let normalizedSelectedDate = calendar.startOfDay(for: selectedDate)
         let normalizedAnchor = calendar.startOfDay(for: visibleMonthAnchor)
         let visibleDays = monthDays(for: normalizedAnchor, calendar: calendar)
 
         return HomeCalendarState(
-            todos: store.todos,
+            todos: Self.removing(hiddenIDs, from: store.todos),
             selectedDate: normalizedSelectedDate,
             visibleMonthAnchor: normalizedAnchor,
             visibleDays: visibleDays,
             weekHeaderDays: weekHeaderDays(referenceDate: now, calendar: calendar),
-            occurrencesByDay: occurrencesByDay,
+            occurrencesByDay: Self.removing(hiddenIDs, from: occurrencesByDay),
             completedUnscheduledByDay: completedUnscheduledByDay,
             calendar: calendar,
             today: calendar.startOfDay(for: now),
@@ -99,19 +115,20 @@ struct HomeCalendarState {
         completedUnscheduledByDay: [String: [TodoItemData]]? = nil,
         calendar: Calendar = Calendar(identifier: .gregorian),
         now: Date = Date(),
-        deferredCompletionIDs: Set<UUID> = []
+        deferredCompletionIDs: Set<UUID> = [],
+        hiddenIDs: Set<UUID> = []
     ) -> HomeCalendarState {
         let normalizedSelectedDate = calendar.startOfDay(for: selectedDate)
         let anchor = visibleMonthAnchor ?? selectedDate
         let normalizedAnchor = calendar.startOfDay(for: anchor)
         let visibleDays = monthDays(for: normalizedAnchor, calendar: calendar)
         return HomeCalendarState(
-            todos: todos,
+            todos: Self.removing(hiddenIDs, from: todos),
             selectedDate: normalizedSelectedDate,
             visibleMonthAnchor: normalizedAnchor,
             visibleDays: visibleDays,
             weekHeaderDays: weekHeaderDays(referenceDate: now, calendar: calendar),
-            occurrencesByDay: occurrencesByDay,
+            occurrencesByDay: Self.removing(hiddenIDs, from: occurrencesByDay),
             completedUnscheduledByDay: completedUnscheduledByDay,
             calendar: calendar,
             today: calendar.startOfDay(for: now),

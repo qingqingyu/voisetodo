@@ -738,7 +738,7 @@ struct ReviewStepTriage: View {
 
     private var padSplitButton: some View {
         padRoundButton(
-            icon: "scissors",
+            icon: LaterStepIcon.name,
             label: String(localized: "review.flow.triage.action.split"),
             color: WarmTheme.ink,
             id: "ReviewFlowTriageSplit"

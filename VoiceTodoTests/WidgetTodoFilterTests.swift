@@ -114,6 +114,25 @@ final class WidgetTodoFilterTests: XCTestCase {
         XCTAssertEqual(result.map(\.title), ["今天规律任务", "今天普通任务"])
     }
 
+    /// 大任务和拿进今天的那一步只露一个;第二天换回原任务。
+    func testVisibleTodosShowsOnlyOneOfParentAndItsStep() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let today = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 21, hour: 12)))
+        let tomorrow = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: today))
+        var step = TodoItemData(title: "第一步", dueDate: calendar.startOfDay(for: today))
+        var parent = TodoItemData(title: "大任务")
+        step.parentTodoId = parent.id
+        parent.stepPlanRaw = try LaterStepPlan(steps: [LaterStep(title: "第一步", taskID: step.id)]).encoded()
+
+        func titles(on day: Date) -> [String] {
+            WidgetTodoFilter.visibleTodos(
+                from: [step, parent], completionKeys: [], today: day, limit: 10, calendar: calendar
+            ).map(\.title)
+        }
+        XCTAssertEqual(titles(on: today), ["第一步"])
+        XCTAssertEqual(titles(on: tomorrow), ["大任务"])
+    }
+
     func testVisibleTodosPrioritizesTodayItemsBeforeUnscheduledSupplement() throws {
         let calendar = Calendar(identifier: .gregorian)
         let today = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 21)))

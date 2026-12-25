@@ -194,12 +194,19 @@ final class TodoExtractorService: TodoExtractorProtocol, TodoSplitterProtocol, R
     /// 任务拆小(2026-08-23 拆小改版):走代理 `mode=split`。
     /// 与主提取链路的差异(拍板口径):单次调用不重试、不喂熔断器、不计费额度;
     /// 失败由调用方降级为手动输入。
-    func splitSteps(for input: String, locale: Locale, wantsAlternative: Bool) async throws -> [String] {
+    func splitSteps(
+        for input: String,
+        locale: Locale,
+        wantsAlternative: Bool,
+        allowsSingleStep: Bool
+    ) async throws -> [String] {
         let splitID = VoiceTodoLog.makeID("split")
         let startedAt = Date()
         // 「换一批」的多样性指令拼在用户输入后(按内容语言选措辞,避免给英文/日文
         // 输入拼中文指令干扰「输出语言与输入一致」规则)——代理/模型侧无需感知 variant 概念
-        let message = wantsAlternative ? input + Self.alternativeInstruction(for: locale) : input
+        let message = input
+            + (allowsSingleStep ? Self.singleStepInstruction(for: locale) : "")
+            + (wantsAlternative ? Self.alternativeInstruction(for: locale) : "")
         VoiceTodoLog.extractor.info("split.start id=\(splitID, privacy: .public) locale=\(locale.identifier, privacy: .public) alternative=\(wantsAlternative) \(VoiceTodoLog.textSummary(input), privacy: .public)")
         do {
             let responseText = try await networkClient.callTodoExtractionProxy(
@@ -227,6 +234,14 @@ final class TodoExtractorService: TodoExtractorProtocol, TodoSplitterProtocol, R
         if id.hasPrefix("zh") { return "\n\n(给出与上次不同角度的拆法)" }
         if id.hasPrefix("ja") { return "\n\n(前回とは異なる切り口で分解してください)" }
         return "\n\n(Break it down from a different angle than last time)"
+    }
+
+    /// 「已经够小就别拆」指令:与用户输入同语言,理由同上。
+    private static func singleStepInstruction(for locale: Locale) -> String {
+        let id = locale.identifier
+        if id.hasPrefix("zh") { return "\n\n(如果这件事 20 分钟内就能做完,只返回它自己这一条)" }
+        if id.hasPrefix("ja") { return "\n\n(20分以内で終わることなら、それ自体の1件だけを返してください)" }
+        return "\n\n(If this can be finished within 20 minutes, return only the task itself as a single step)"
     }
 
     /// 解析 split 响应。与 parseResponse 同样的 fence 清理套路;空步骤按失败抛错

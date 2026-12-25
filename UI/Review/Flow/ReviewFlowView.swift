@@ -409,8 +409,15 @@ final class ReviewFlowState {
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> [TodoItemData] {
-        todos.filter { todo in
-            !todo.isCompleted
+        // 大任务和拿进今天的那一步只处理一个,与首页同一条规则。
+        let hiddenIDs = LaterSteps.hiddenIDs(
+            in: todos,
+            today: DayClock.startOfUserDay(for: now, calendar: calendar),
+            calendar: calendar
+        )
+        return todos.filter { todo in
+            !hiddenIDs.contains(todo.id)
+                && !todo.isCompleted
                 && todo.abandonedAt == nil
                 && todo.recurrenceRule == nil
                 && !TriageRanking.isFutureDated(dueDate: todo.dueDate, now: now, calendar: calendar)

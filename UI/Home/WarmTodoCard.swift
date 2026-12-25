@@ -80,6 +80,8 @@ struct WarmTodoCard: View {
     /// 长按 context menu:移到稍后(2026-11 新增)。nil 时不显示;非 nil 时仍按
     /// `HomeCalendarState.canMoveToLater` 过滤——已在「稍后」、重复、已完成、没识别的不显示。
     var onMoveToLater: (() -> Void)? = nil
+    /// 长按 context menu:拆小。只有「稍后」没做完的行传,nil 时不显示。
+    var onSplit: (() -> Void)? = nil
     /// 时间 chip 点击入口 + popover 提交处理。nil 时 chip 不可点(纯展示,无 dot)。
     /// 接入方:HomeSelectedDayListView 注入 `onChangeTime`,chip 变成可点 button,
     /// 弹出 `TimeEditPopover`,提交时把新钟点回传调用方写库
@@ -91,6 +93,8 @@ struct WarmTodoCard: View {
     /// 只有明确把外层时间标签删掉的调用方（HomeSelectedDayListView）才打开，
     /// 避免 UnscheduledDrawer 等其它调用方被动改变外观。
     var showsInlineTimePrefix = false
+    /// 从大任务里拿出来的一步:第二行显示「原任务 · 1/3」。
+    var stepBadge: LaterStepBadge? = nil
     /// 是否自带白色圆角卡片底。默认 true（`UnscheduledDrawer` 里每条仍是独立卡片）。
     /// Today 列表传 false —— 那里整个分区合成一张卡，底色与圆角由
     /// `groupedCardRow` 在 List 的 `listRowBackground` 上统一画，
@@ -177,9 +181,10 @@ struct WarmTodoCard: View {
     static func hasMetadataLine(
         todo: TodoItemData,
         showsTimeBucketMetadata: Bool,
-        showsInlineTimePrefix: Bool
+        showsInlineTimePrefix: Bool,
+        stepBadge: LaterStepBadge? = nil
     ) -> Bool {
-        composedTimeText(
+        stepBadge != nil || composedTimeText(
             todo: todo,
             showsTimeBucketMetadata: showsTimeBucketMetadata,
             showsInlineTimePrefix: showsInlineTimePrefix
@@ -356,6 +361,19 @@ struct WarmTodoCard: View {
                 }
                 .accessibilityElement(children: .combine)
 
+                if let stepBadge {
+                    HStack(spacing: WarmSpacing.xxs) {
+                        Image(systemName: LaterStepIcon.name)
+                            .font(.system(size: 10))
+                            .accessibilityHidden(true)
+                        MarqueeText(
+                            text: "\(stepBadge.parentTitle) · \(stepBadge.position)/\(stepBadge.total)",
+                            font: WarmFont.caption(10)
+                        )
+                    }
+                    .foregroundColor(WarmTheme.textSecondary)
+                }
+
                 // 元数据合并行：clock + composedTimeText 一行展示。
                 // P3 修复：原 recurrence 用 primaryDark 红色（与 urgent 警告冲突），
                 // 改为 textSecondary 灰色（与 ConfirmSheet 时间行一致）；字号继续下压到 10pt 进一步压低视觉权重。
@@ -430,6 +448,14 @@ struct WarmTodoCard: View {
         // .draggable(如调用方挂)与 contextMenu 共存:long-press = 按住不动达阈值,
         // drag = 位移达阈值;iOS 自动仲裁。
         .contextMenu {
+            if let onSplit {
+                Button {
+                    HapticFeedback.light()
+                    onSplit()
+                } label: {
+                    Label(String(localized: "review.flow.triage.action.split"), systemImage: LaterStepIcon.name)
+                }
+            }
             if let onMoveToBucket {
                 Section(String(localized: "card.menu.move_to_bucket")) {
                     ForEach(TimeBucket.chronologicalOrder, id: \.self) { bucket in

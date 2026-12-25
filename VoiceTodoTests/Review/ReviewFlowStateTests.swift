@@ -51,6 +51,17 @@ final class ReviewFlowStateTests: XCTestCase {
         XCTAssertEqual(result.map(\.title), ["open one-shot", "another open"])
     }
 
+    /// 大任务和拿进今天的那一步只处理一个。
+    func testTriageInputShowsOnlyOneOfParentAndItsStep() throws {
+        var step = todo("step", dueDate: Date())
+        var parent = todo("parent")
+        step.parentTodoId = parent.id
+        parent.stepPlanRaw = try LaterStepPlan(steps: [LaterStep(title: "step", taskID: step.id)]).encoded()
+        XCTAssertEqual(ReviewFlowState.triageInput(from: [parent, step]).map(\.title), ["step"])
+        step.dueDate = Calendar.current.date(byAdding: .day, value: -2, to: Date())
+        XCTAssertEqual(ReviewFlowState.triageInput(from: [parent, step]).map(\.title), ["parent"])
+    }
+
     // MARK: triage 输入过滤(v5.1 冷启动拍板:已排未来用户日不进决定人口)
 
     /// 已排到未来用户日(冷启动典型:刚排好明天)的不进决定人口——已排期

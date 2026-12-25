@@ -27,6 +27,44 @@ final class HomeCalendarStateGroupingTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    // MARK: - 稍后大任务只露一步
+
+    /// 该藏的条目在列表和月历格子里都不出现(有日期的行来自月历缓存,不是 todos)。
+    func testHiddenLaterStepsAppearNowhere() throws {
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: today))
+        var step = makeTodo(title: "过期的一步", dueDate: yesterday)
+        var parent = makeTodo(title: "大任务", dueDate: nil)
+        step.parentTodoId = parent.id
+        parent.stepPlanRaw = try LaterStepPlan(steps: [LaterStep(title: "过期的一步", taskID: step.id)]).encoded()
+
+        func state(today: Date) -> HomeCalendarState {
+            HomeCalendarState.makeForTests(
+                todos: [parent, step],
+                selectedDate: yesterday,
+                occurrencesByDay: [
+                    TodoOccurrenceData.dayKey(for: yesterday, calendar: calendar): [
+                        TodoOccurrenceData(todo: step, occurrenceDate: yesterday, isCompleted: false)
+                    ]
+                ],
+                calendar: calendar,
+                now: today,
+                hiddenIDs: LaterSteps.hiddenIDs(in: [parent, step], today: today, calendar: calendar)
+            )
+        }
+
+        // 那一步当天:露步骤,藏原任务。
+        let sameDay = state(today: yesterday)
+        XCTAssertEqual(sameDay.uncompletedOccurrences.map(\.todo.id), [step.id])
+        XCTAssertTrue(sameDay.unscheduledTodos.isEmpty)
+        XCTAssertFalse(sameDay.occurrencesByDay.values.joined().contains { $0.todo.id == parent.id })
+
+        // 第二天:步骤收回,原任务回来。
+        let nextDay = state(today: today)
+        XCTAssertTrue(nextDay.uncompletedOccurrences.isEmpty)
+        XCTAssertEqual(nextDay.unscheduledTodos.map(\.id), [parent.id])
+        XCTAssertFalse(nextDay.occurrencesByDay.values.joined().contains { $0.todo.id == step.id })
+    }
+
     // MARK: - 分组不再撒谎
 
     /// timeBucket=.afternoon + dueDate=nil → 进 pendingDateTodos,不进 unscheduledTodos。
