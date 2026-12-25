@@ -75,8 +75,6 @@ struct WarmTodoCard: View {
     let onToggle: () -> Void
     /// 长按 context menu:移到指定 bucket。nil 时不挂 contextMenu(向后兼容)。
     var onMoveToBucket: ((TimeBucket) -> Void)? = nil
-    /// 长按 context menu:移到今天(2026-12,今日页过期汇总的清单行用)。nil 时不显示。
-    var onMoveToToday: (() -> Void)? = nil
     /// 长按 context menu:移到明天。nil 时不显示「移到明天」项。
     var onMoveToTomorrow: (() -> Void)? = nil
     /// 长按 context menu:移到稍后(2026-11 新增)。nil 时不显示;非 nil 时仍按
@@ -442,14 +440,6 @@ struct WarmTodoCard: View {
                             Label(bucket.localizedTitle, systemImage: Self.bucketIcon(bucket))
                         }
                     }
-                }
-            }
-            if let onMoveToToday {
-                Button {
-                    HapticFeedback.light()
-                    onMoveToToday()
-                } label: {
-                    Label(String(localized: "card.menu.move_to_today"), systemImage: "sun.max")
                 }
             }
             if let onMoveToTomorrow {

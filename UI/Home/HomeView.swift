@@ -336,6 +336,11 @@ struct HomeView<Store: HomeTodoStore>: View {
     @State private var selectedTodo: TodoItemData?
     /// 月历事件条长按「选日期…」选中的任务(2026-12)。非 nil 时弹选日期 sheet,dismiss 自动置 nil。
     @State private var datePickingTodo: TodoItemData?
+    /// 今日页过期横幅点开时的任务快照(2026-12)。非 nil 时弹逐张处理 sheet;快照在点开那一刻取,
+    /// 处理过程中卡堆不随写库回流(与复盘卡堆同理)。
+    @State private var overdueCatchUpTodos: [TodoItemData]?
+    /// 「长按任务可以改期」一次性提示是否已出过(2026-12)。出过一次就永不再出。
+    @AppStorage("hasShownMonthBarLongPressHint") private var monthBarLongPressHintShown = false
     /// 「没能识别」卡片「编辑原文」的编辑中条目。非 nil 时挂编辑 sheet
     /// (`.sheet(item:)` 与 selectedTodo 的 fullScreenCover 同模式,dismiss 自动置 nil)。
     @State private var editingUnparsedTodo: TodoItemData?
@@ -870,6 +875,23 @@ struct HomeView<Store: HomeTodoStore>: View {
             }
             .presentationDetents([.height(520), .large])
             .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: Binding(
+            get: { overdueCatchUpTodos != nil },
+            set: { if !$0 { overdueCatchUpTodos = nil } }
+        )) {
+            if let reviewStore {
+                OverdueCatchUpSheet(
+                    todos: overdueCatchUpTodos ?? [],
+                    store: reviewStore,
+                    splitter: coordinator.reviewSplitter,
+                    voiceInput: coordinator.reviewVoiceInput
+                )
+                .environmentObject(coordinator)
+                .presentationDragIndicator(.visible)
+                // 卡堆里「今天就做 / 排下周 / 不做了」都改了日期或状态,回来让月历缓存重查。
+                .onDisappear { occurrenceRevision += 1 }
+            }
         }
         .fullScreenCover(item: $selectedTodo) { todo in
             NavigationStack {
@@ -1807,6 +1829,30 @@ struct HomeView<Store: HomeTodoStore>: View {
             barActions: monthGridBarActions,
             availableHeight: rowHeightBasis
         )
+        // id 带上事件条总数:冷启动时缓存可能晚到,数据落地后要再判一次。
+        .task(id: "\(state.visibleMonthAnchor.timeIntervalSince1970)-\(state.occurrencesByDay.count)") {
+            await showMonthBarLongPressHintIfNeeded(state: state)
+        }
+    }
+
+    /// 长按不容易被发现(2026-12 用户拍板加提示):月历上**第一次**出现可改期的过期任务时,
+    /// 轻提示一次「长按任务可以改期,或者不做了」,之后永不再出。
+    /// - 只看本月网格里今天之前、未完成、非重复的事件条(与长按菜单能改期的口径一致)。
+    /// - 等 1 秒再出:刚切到日历 tab 时让用户先看清网格;期间切走 / 已有别的提示就不出、下次再判。
+    private func showMonthBarLongPressHintIfNeeded(state: HomeCalendarState) async {
+        guard !monthBarLongPressHintShown else { return }
+        let today = semanticToday
+        let hasMovableOverdue = state.occurrencesByDay.values.contains { occurrences in
+            occurrences.contains { $0.occurrenceDate < today && HomeMonthGridButton.canMove($0) }
+        }
+        guard hasMovableOverdue else { return }
+        try? await Task.sleep(for: .seconds(1))
+        guard !Task.isCancelled,
+              !monthBarLongPressHintShown,
+              selectedBottomTab == .calendar,
+              !coordinator.showToast else { return }
+        monthBarLongPressHintShown = true
+        coordinator.showToast(message: String(localized: "home.hint.month_bar_long_press"), style: .info)
     }
 
     /// 月历事件条长按菜单与拖动的回调(2026-12)。「明天」= 语义今天 + 1,与列表卡片
@@ -1819,14 +1865,18 @@ struct HomeView<Store: HomeTodoStore>: View {
             moveToToday: { moveTodo($0, toDay: today, toast: .today) },
             moveToTomorrow: { moveTodo($0, toDay: tomorrow, toast: .tomorrow) },
             pickDate: { datePickingTodo = $0 },
-            toggleComplete: { actions.toggleOccurrence($0) }
+            toggleComplete: { actions.toggleOccurrence($0) },
+            abandon: reviewStore == nil ? nil : { abandonTodo($0) }
         )
     }
 
     /// 今日页过期汇总的数据(2026-12)。只在今日 tab 且选中日是今天时给;其余情况空数组 = 不显示横幅。
+    /// 没注入复盘 store 时也不显示:横幅点开的逐张处理卡堆靠它写库。
     private var overdueTodosForList: [TodoItemData] {
         let today = semanticToday
-        guard selectedBottomTab == .today, calendar.isDate(selectedDate, inSameDayAs: today) else { return [] }
+        guard reviewStore != nil,
+              selectedBottomTab == .today,
+              calendar.isDate(selectedDate, inSameDayAs: today) else { return [] }
         return HomeCalendarState.overdueTodos(from: store.todos, today: today, calendar: calendar)
     }
 
@@ -2013,8 +2063,7 @@ struct HomeView<Store: HomeTodoStore>: View {
                             pinnedTodoIDs: pinnedTodoIDs,
                             pendingRevealIDs: Set(coordinator.pendingRevealTodoIDs),
                             overdueTodos: overdueTodosForList,
-                            onMoveToToday: { id in moveTodo(id, toDay: semanticToday, toast: .today) },
-                            onMoveAllToToday: { ids in moveTodosToToday(ids) }
+                            onOpenOverdueCatchUp: { overdueCatchUpTodos = overdueTodosForList }
                         )
                         .frame(height: listHeight)
                         .opacity(isCalendarList ? collapseProgress : 1)
@@ -3055,7 +3104,7 @@ struct HomeView<Store: HomeTodoStore>: View {
             // 空字符串会被规范化为 nil，确保旧 hint（如"明天"）不与新 dueDate 矛盾。
             dueHint: "",
             // 保留原重复规则：TodoDetailUpdate 是完整替换语义，传 nil 会清除规则。
-            // (月历菜单 / 拖动 / 过期汇总都不处理重复任务;抽屉拖放沿用原语义。)
+            // (月历菜单 / 拖动都不处理重复任务;抽屉拖放沿用原语义。)
             recurrenceRule: todo.recurrenceRule,
             eventEndDate: todo.dueDate.flatMap { originalDue in
                 TodoSpan.shiftedEnd(
@@ -3068,37 +3117,31 @@ struct HomeView<Store: HomeTodoStore>: View {
         )
     }
 
-    /// 今日页过期横幅「全部挪到今天」(2026-12)。逐条写库,一个 toast 汇总,「撤销」一次全部恢复。
-    /// 个别失败不中断其余;只要有失败就只提示存储错误、不给撤销(成功的那些已经挪好,留在今天)。
-    private func moveTodosToToday(_ ids: [UUID]) {
-        let today = semanticToday
-        var moved: [TodoItemData] = []
-        var failed = false
-        for id in ids {
-            guard let todo = store.findTodo(by: id) else { continue }
-            do {
-                try coordinator.updateTodoDetail(id, update: rescheduleUpdate(for: todo, toDay: today))
-                moved.append(todo)
-            } catch {
-                failed = true
-                VoiceTodoLog.store.error("home.move_all_to_today.failed id=\(id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
-            }
-        }
-        guard !moved.isEmpty else {
-            if failed { coordinator.showToast(message: ErrorMessages.storageError, style: .warning) }
-            return
-        }
-        occurrenceRevision += 1
-        if failed {
+    /// 月历长按「不做了」(2026-12):划掉,不是删除——与复盘卡片「不做了」同一个写库口径
+    /// (`abandon` 写 abandonedAt,仍计入完成率分母)。toast 带「撤销」= `unabandon`。
+    private func abandonTodo(_ id: UUID) {
+        guard let reviewStore, let todo = store.findTodo(by: id) else { return }
+        do {
+            try reviewStore.abandon(id)
+            occurrenceRevision += 1
+            coordinator.showToast(
+                message: String(format: String(localized: "home.abandoned"), todo.title),
+                style: .success,
+                actionTitle: String(localized: "common.undo"),
+                action: {
+                    do {
+                        try reviewStore.unabandon(id)
+                        occurrenceRevision += 1
+                    } catch {
+                        VoiceTodoLog.store.error("home.unabandon.failed id=\(id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+                        coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+                    }
+                }
+            )
+        } catch {
+            VoiceTodoLog.store.error("home.abandon.failed id=\(id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
             coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
-            return
         }
-        coordinator.showToast(
-            message: String(format: String(localized: "home.overdue.moved_all"), moved.count),
-            style: .success,
-            actionTitle: String(localized: "common.undo"),
-            action: { moved.forEach { restoreSchedule(of: $0) } }
-        )
     }
 
     /// `moveTodo` 的「撤销」:把日期相关字段恢复成挪动前的快照。

@@ -1381,3 +1381,77 @@ struct SplitCandidate: Identifiable {
 /// 存在类型满足不了 `@ObservedObject` 的泛型约束(Swift 限制),协议已把状态
 /// 全部暴露为 Publisher,镜像订阅是等价且唯一干净的路。
 /// 注意:录音只能在真机验证(CLAUDE.md 模拟器限制)。
+
+// MARK: - 首页过期汇总:逐张处理(2026-12)
+
+/// 今日页横幅「之前还有 N 件没做完 · 处理」打开的卡堆。**直接复用**复盘第 2 步
+/// (`ReviewStepTriage`):同样的四个出口(今天就做 / 拆小 / 排下周 / 不做了)、
+/// 同样的写库与撤销口径,只是卡堆只装首页传进来的这几条(最近 7 天的过期任务,
+/// 见 `HomeCalendarState.overdueTodos`),不走复盘的其余步骤,也不写复盘会话。
+///
+/// 呈现镜像与 `ReviewFlowView` 同理:根级 toast overlay 和 AI 同意 sheet 都被本 sheet
+/// 遮住,不镜像的话撤销条 / 存储错误 / 「拆小」里的麦克风同意卡都看不到。
+struct OverdueCatchUpSheet: View {
+    @EnvironmentObject private var coordinator: AppCoordinator
+    @Environment(\.dismiss) private var dismiss
+
+    let store: any ReviewFlowStore
+    var splitter: (any TodoSplitterProtocol)? = nil
+    var voiceInput: (any VoiceInputProtocol)? = nil
+
+    /// `@State`:sheet 的 content 闭包随父视图 body 重评估会重建本视图,
+    /// 卡堆进度不能跟着重置(同 ReviewFlowView.state 的理由)。
+    @State private var state: ReviewFlowState
+
+    init(
+        todos: [TodoItemData],
+        store: any ReviewFlowStore,
+        splitter: (any TodoSplitterProtocol)? = nil,
+        voiceInput: (any VoiceInputProtocol)? = nil
+    ) {
+        self.store = store
+        self.splitter = splitter
+        self.voiceInput = voiceInput
+        _state = State(initialValue: ReviewFlowState(todos: todos))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperTextureBackground()
+                ReviewStepTriage(
+                    state: state,
+                    store: store,
+                    onError: { error in
+                        VoiceTodoLog.coordinator.error("home.overdue_catchup.store_op.failed error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+                        coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+                    },
+                    onUndoToast: { coordinator.showToast(message: $0, style: .info) },
+                    splitter: splitter,
+                    voiceInput: voiceInput,
+                    ensureConsent: { await coordinator.ensureAIConsent() }
+                )
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(String(localized: "home.popover.done")) { dismiss() }
+                        .accessibilityIdentifier("OverdueCatchUpDone")
+                }
+            }
+        }
+        .sheet(isPresented: $coordinator.showAIConsent, onDismiss: {
+            coordinator.handleAIConsentDismissed(granted: false)
+        }) {
+            AIConsentSheet()
+                .environmentObject(coordinator)
+        }
+        .toast(
+            message: coordinator.toastMessage,
+            style: coordinator.toastStyle,
+            isPresented: $coordinator.showToast,
+            actionTitle: coordinator.toastActionTitle,
+            action: coordinator.toastAction
+        )
+    }
+}

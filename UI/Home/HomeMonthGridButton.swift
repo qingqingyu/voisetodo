@@ -15,7 +15,7 @@ import SwiftUI
 /// 数据来源:`dayState.occurrences` 已按天分组,`todo.category` 给配色。
 ///
 /// 事件条快捷操作(2026-12,用户反馈「月历上想把没做完的任务挪到今天,只能点进详情改日期」):
-/// - 长按事件条弹菜单:移到今天 / 移到明天 / 选日期… / 标记完成(已完成的只给「取消完成」)
+/// - 长按事件条弹菜单:移到今天 / 移到明天 / 选日期… / 标记完成 / 不做了(已完成的只给「取消完成」)
 /// - 按住事件条拖到另一天:落点格子走既有的 `onDropTodo`
 /// 两者都由 `barActions` 开启;nil 时事件条只能点开详情(与改动前一致)。
 struct HomeMonthGridButton: View {
@@ -411,6 +411,9 @@ struct MonthGridBarActions {
     /// 打开选日期面板(HomeView 弹 sheet,选完走与拖动相同的写库函数)。
     let pickDate: (TodoItemData) -> Void
     let toggleComplete: (TodoOccurrenceData) -> Void
+    /// 「不做了」:划掉(写 abandonedAt,数据保留、可撤销),与复盘卡片的「不做了」同一个写库口径。
+    /// nil = 不显示(HomeView 没注入复盘 store 时)。
+    let abandon: ((UUID) -> Void)?
 }
 
 /// 事件条的长按菜单 + 拖动。两者都按条件挂载,拆成 modifier 免得 eventBarRow 分支太深。
@@ -487,6 +490,15 @@ private struct BarQuickActions<Preview: View>: ViewModifier {
                 actions.toggleComplete(occurrence)
             } label: {
                 Label(String(localized: "card.menu.complete"), systemImage: "checkmark.circle")
+            }
+            // 「不做了」和「移到今天」一样一步可达(用户 2026-12 拍板):过期任务的出口
+            // 不只是「再挪一次」,放下也是正当选择。重复任务不给:划掉会划掉整个系列。
+            if let abandon = actions.abandon, !occurrence.isRecurring {
+                Button(role: .destructive) {
+                    abandon(occurrence.todo.id)
+                } label: {
+                    Label(String(localized: "review.flow.triage.action.drop"), systemImage: "xmark.circle")
+                }
             }
         }
     }

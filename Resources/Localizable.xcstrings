@@ -844,46 +844,24 @@
         }
       }
     },
-    "a11y.overdue.collapse" : {
+    "a11y.overdue.handle_hint" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hide list"
+            "value" : "Decide one by one: do today, split, next week, or not doing it"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "リストを閉じる"
+            "value" : "1件ずつ決める:今日やる・分ける・来週・やめる"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "收起清单"
-          }
-        }
-      }
-    },
-    "a11y.overdue.expand" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show list"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リストを表示"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "展开清单"
+            "value" : "逐条决定:今天做、拆小、排下周或不做了"
           }
         }
       }
@@ -5688,6 +5666,28 @@
         }
       }
     },
+    "home.abandoned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" dropped"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" をやめました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" 不做了"
+          }
+        }
+      }
+    },
     "home.added_toast.first_trial" : {
       "localizations" : {
         "en" : {
@@ -6336,6 +6336,28 @@
         }
       }
     },
+    "home.hint.month_bar_long_press" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip: long-press a task to reschedule it or drop it"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヒント:タスクを長押しすると日付変更・やめるができます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小提示:长按任务可以改期,或者不做了"
+          }
+        }
+      }
+    },
     "home.listening" : {
       "localizations" : {
         "en" : {
@@ -6424,46 +6446,24 @@
         }
       }
     },
-    "home.overdue.move_all" : {
+    "home.overdue.handle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move all to today"
+            "value" : "Review"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべて今日に移動"
+            "value" : "処理する"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "全部挪到今天"
-          }
-        }
-      }
-    },
-    "home.overdue.moved_all" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moved %lld to today"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 件を今日に移動しました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已把 %lld 件挪到今天"
+            "value" : "处理"
           }
         }
       }
