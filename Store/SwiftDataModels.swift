@@ -82,6 +82,16 @@ final class TodoItem {
     /// Optional + SwiftData 轻量迁移,旧数据自动补 nil。
     var parentTodoId: UUID?
 
+    /// 「稍后」大任务的步骤清单(JSON,见 `LaterStepPlan`)。nil = 没拆过。
+    /// 与复盘「拆小」不同:有步骤清单的原任务**不写** `abandonedAt`,它一直在,
+    /// 只是有一步在今天时先藏起来(规则见 `LaterSteps.hiddenIDs`)。
+    /// Optional + SwiftData 轻量迁移,旧数据自动补 nil。
+    var stepPlanRaw: String?
+
+    /// 最近一次放进稍后、拿走一步或做完一步的时间。nil 时用 `createdAt`。
+    /// Optional + SwiftData 轻量迁移,旧数据自动补 nil。
+    var laterSince: Date?
+
     // MARK: - Indexes
 
     /// 热查询排序/过滤用字段的索引。纯 additive,走 SwiftData 轻量迁移
@@ -151,7 +161,9 @@ final class TodoItem {
         parentCalendarEventIdentifier: String? = nil,
         eventEndDate: Date? = nil,
         abandonedAt: Date? = nil,
-        parentTodoId: UUID? = nil
+        parentTodoId: UUID? = nil,
+        stepPlanRaw: String? = nil,
+        laterSince: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -184,6 +196,8 @@ final class TodoItem {
         self.eventEndDate = eventEndDate
         self.abandonedAt = abandonedAt
         self.parentTodoId = parentTodoId
+        self.stepPlanRaw = stepPlanRaw
+        self.laterSince = laterSince
     }
 
     // MARK: - Conversion
@@ -217,7 +231,9 @@ final class TodoItem {
             parentCalendarEventIdentifier: parentCalendarEventIdentifier,
             eventEndDate: eventEndDate,
             abandonedAt: abandonedAt,
-            parentTodoId: parentTodoId
+            parentTodoId: parentTodoId,
+            stepPlanRaw: stepPlanRaw,
+            laterSince: laterSince
         )
     }
 
@@ -397,7 +413,9 @@ extension TodoItem {
             parentCalendarEventIdentifier: data.parentCalendarEventIdentifier,
             eventEndDate: data.eventEndDate,
             abandonedAt: data.abandonedAt,
-            parentTodoId: data.parentTodoId
+            parentTodoId: data.parentTodoId,
+            stepPlanRaw: data.stepPlanRaw,
+            laterSince: data.laterSince
         )
     }
 

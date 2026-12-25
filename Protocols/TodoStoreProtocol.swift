@@ -260,10 +260,38 @@ protocol TodoSplitting {
     func splitTodo(_ id: UUID, children: [TodoItemData]) throws
 }
 
+/// 拿了一步进今天的结果,给「撤销」用。
+struct TakenLaterStep: Sendable {
+    let parentID: UUID
+    let taskID: UUID
+    /// false = 这一步上次没做完收回过,原来的任务接着用。
+    let isNewTask: Bool
+    let originalPlanRaw: String
+    let originalLaterSince: Date?
+}
+
+/// 稍后里的大任务一次只拿一步(docs/later-one-step-task.md)。
+/// 与 `TodoSplitting` 的根本区别:原任务不写 `abandonedAt`,一直在。
+protocol LaterStepWriting {
+    /// 存下拆好的步骤,覆盖旧的。
+    /// - Throws: 条目不存在抛 `todoNotFound`;持久化失败向上抛。
+    func saveStepPlan(_ plan: LaterStepPlan, for id: UUID) throws
+
+    /// 把一步拿进 `day` 这一天。
+    ///
+    /// 这一步已经有没做完的任务时只登记、不改它的日期:可能带系统日历事件,
+    /// 由调用方先用 `AppCoordinator.updateTodoDetail` 挪过去。
+    /// - Throws: 原任务或这一步不存在、已做完抛 `todoNotFound`;持久化失败向上抛。
+    func takeStep(at index: Int, of parentID: UUID, on day: Date) throws -> TakenLaterStep
+
+    /// 撤销 `takeStep`:清单复原,新建的任务删掉。那一步已经勾掉时什么都不做。
+    func undoTakeStep(_ taken: TakenLaterStep) throws
+}
+
 /// 复盘五步流程需要的 store 能力集合(阶段 3,`ReviewFlowView` 的依赖类型)。
 /// `ReviewSummaryReading` 是 2026-10 按窗取数改造追加的:回顾页与第 1 步的
 /// 统计原料都从它走,不再各自挂全量 `@Query`。
-protocol ReviewFlowStore: TodoListReadable, TodoMutationWriting, InsightContextReading, ReviewFlowRecapReading, TodoSplitting, TodoIDListing, ReviewSummaryReading {}
+protocol ReviewFlowStore: TodoListReadable, TodoMutationWriting, InsightContextReading, ReviewFlowRecapReading, TodoSplitting, LaterStepWriting, TodoIDListing, ReviewSummaryReading {}
 
 /// 日历 occurrence 读取与写入能力。
 protocol CalendarOccurrenceStore {

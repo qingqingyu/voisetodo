@@ -196,6 +196,7 @@ enum ToggleTodoMutation {
             item.isCompleted = wantComplete
             item.completedAt = wantComplete ? completedAt : nil
             do {
+                _ = try LaterStepLinkage.completionDidChange(of: item, at: completedAt, in: context)
                 try context.save()
             } catch {
                 throw ToggleTodoMutationError(stage: .save, underlying: error)

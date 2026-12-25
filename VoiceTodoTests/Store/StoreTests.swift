@@ -59,7 +59,8 @@ final class StoreTests: XCTestCase {
                 "createdAt": false, "rawTranscript": true, "needsAIProcessing": false, "sortOrder": false,
                 "systemCalendarEventIdentifier": true, "localeIdentifier": true,
                 "extractionOutcomeRaw": false, "sourceRaw": false, "parentCalendarEventIdentifier": true,
-                "eventEndDate": true, "abandonedAt": true, "parentTodoId": true
+                "eventEndDate": true, "abandonedAt": true, "parentTodoId": true,
+                "stepPlanRaw": true, "laterSince": true
             ],
             "TodoOccurrenceCompletion": [
                 "occurrenceKey": false, "id": false, "todoId": false, "occurrenceDate": false, "completedAt": false

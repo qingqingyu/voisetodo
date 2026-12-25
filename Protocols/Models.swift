@@ -617,6 +617,10 @@ struct TodoItemData: Identifiable, Codable, Hashable, Sendable {
     var abandonedAt: Date?
     /// 拆小后指向原任务。nil = 非拆小产物。Optional 同上,解码兼容。
     var parentTodoId: UUID?
+    /// 「稍后」大任务的步骤清单(JSON,见 `LaterStepPlan`)。nil = 没拆过。
+    var stepPlanRaw: String?
+    /// 最近一次放进稍后、拿走一步或做完一步的时间。nil 时用 `createdAt`。
+    var laterSince: Date?
 
     init(
         id: UUID = UUID(),
@@ -644,7 +648,9 @@ struct TodoItemData: Identifiable, Codable, Hashable, Sendable {
         parentCalendarEventIdentifier: String? = nil,
         eventEndDate: Date? = nil,
         abandonedAt: Date? = nil,
-        parentTodoId: UUID? = nil
+        parentTodoId: UUID? = nil,
+        stepPlanRaw: String? = nil,
+        laterSince: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -673,6 +679,8 @@ struct TodoItemData: Identifiable, Codable, Hashable, Sendable {
         self.eventEndDate = eventEndDate
         self.abandonedAt = abandonedAt
         self.parentTodoId = parentTodoId
+        self.stepPlanRaw = stepPlanRaw
+        self.laterSince = laterSince
     }
 
     /// 从 ExtractedTodo 创建（AI 提取结果转 DTO）[v2]
@@ -720,5 +728,7 @@ struct TodoItemData: Identifiable, Codable, Hashable, Sendable {
         // AI 路径不产出划掉/拆小(复盘流程才有),恒 nil
         self.abandonedAt = nil
         self.parentTodoId = nil
+        self.stepPlanRaw = nil
+        self.laterSince = nil
     }
 }
