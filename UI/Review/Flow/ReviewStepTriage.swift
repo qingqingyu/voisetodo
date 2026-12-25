@@ -933,6 +933,14 @@ struct ReviewStepTriage: View {
             splitPhase = .failed
             return
         }
+        // 5.1.1:没同意过 AI 处理就不发标题(从旧版本升级、没再走引导页的用户)。
+        // 直接走手写路;不在这里弹披露卡——拆小 sheet 正在弹出,两张 sheet 会抢位置。
+        // 打开 / 换一批 / 说一句都经过本方法,这一处就管住全部发送。
+        guard AppGroupConfig.aiConsentGranted() else {
+            VoiceTodoLog.ui.info("review.split.ai_skipped reason=no_consent")
+            splitPhase = .failed
+            return
+        }
         // loading 期间麦克风行会隐藏——若正在录音(如 ready 态下边录音边点「换一批」),
         // 先按用户取消收掉,否则录音失去 UI 挂在后台,只能等关 sheet 才停。
         if voiceInput?.isRecording == true {

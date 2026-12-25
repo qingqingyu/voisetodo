@@ -12,7 +12,8 @@
   - consent: transcript must not be sent before the user agrees to AI processing
     (AppGroupConfig.aiConsentGrantedKey gate, onboarding disclosure + runtime sheet + Siri gate)
   - result cache: KV, TTL 1h, key = one-way hash (AIProxy/src/extractionCache.js)
-  - todos/calendar: local only (SwiftData, EventKit)
+  - todos/calendar: local only (SwiftData, EventKit), except the title of a to-do the user splits
+    (mode=split, TodoExtractorService.splitSteps; gated by the same AI consent)
   - subscription: StoreKit 2 JWS verified server-side, {tier, productId, expiresAt} cached in KV
   - telemetry: hashed device ID + event data, D1, 90-day GC (TELEMETRY.md)
   - feedback: feedback-relay worker → internal notification + D1 archive
@@ -30,7 +31,7 @@ This policy explains what data VoiceTodo ("the app") handles, where it goes, and
 ## Summary
 
 - You do not need an account. We do not know who you are.
-- Your to-do list and calendar data stay on your device.
+- Your to-do list and calendar data stay on your device. The one exception: when you ask the app to split a to-do into smaller steps, the title of that to-do is sent for processing.
 - We never store your audio.
 - To turn a spoken sentence into structured to-dos, the transcript **text** is sent to our server and to an AI provider. It is processed in real time and not archived.
 - We do not track you, we do not show ads, we do not sell or share your data, and we do not use your content to train models.
@@ -58,7 +59,7 @@ After speech recognition, the transcript (text) is sent over an encrypted connec
 
 ### Your to-dos and calendar
 
-Your to-do content is stored locally on your device (SwiftData, shared with the widget through the iOS App Group). It is never uploaded to our servers. Calendar access, if you enable it, is performed locally through Apple's EventKit. Deleting the app deletes your to-dos.
+Your to-do content is stored locally on your device (SwiftData, shared with the widget through the iOS App Group). We do not upload or back up your to-do list. The only time to-do content leaves your device is when you use the "Split" feature: the title of that one to-do is sent, in the same way and under the same terms as a transcript (see above), so the AI can suggest smaller steps. This also requires your agreement to AI processing. Calendar access, if you enable it, is performed locally through Apple's EventKit. Deleting the app deletes your to-dos.
 
 ### Anonymous diagnostics
 
@@ -100,6 +101,7 @@ A hashed device identifier is also used to enforce the daily free-tier limit and
 |------|-------|----------|
 | Audio | Apple Speech framework only | Never stored by us |
 | Transcript text | Our server / AI provider | Processed in real time, not archived |
+| To-do title, only when you use "Split" | Our server / AI provider | Processed in real time, not archived |
 | Structured result cache | Our server (Cloudflare KV) | ≤ 1 hour |
 | Diagnostics (anonymous) | Our server (database) | 90 days |
 | Feedback (if you send it) | Our server | Until you ask us to delete it |
@@ -110,7 +112,7 @@ A hashed device identifier is also used to enforce the daily free-tier limit and
 
 - **Apple** — speech recognition, App Store distribution, in-app purchase processing
 - **Cloudflare** — hosts our server infrastructure
-- **Third-party AI providers** — receive the transcript text to structure it into to-dos. We may switch providers as we adjust the service; the terms in this policy apply regardless of which provider is used.
+- **Third-party AI providers** — receive the transcript text to structure it into to-dos, and the title of a to-do you choose to split. We may switch providers as we adjust the service; the terms in this policy apply regardless of which provider is used.
 
 Each processes data under its own privacy policy. We only send them what is needed to perform the function described above.
 
