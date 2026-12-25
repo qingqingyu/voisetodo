@@ -1289,6 +1289,28 @@
         }
       }
     },
+    "aiconsent.pending.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some items are waiting. Review the updated AI notice to organize them."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理待ちの項目があります。更新されたAI処理の説明をご確認ください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有内容等着整理，先看一下更新后的 AI 处理说明"
+          }
+        }
+      }
+    },
     "aiconsent.reconsider" : {
       "localizations" : {
         "en" : {
@@ -1307,6 +1329,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我再想想"
+          }
+        }
+      }
+    },
+    "aiconsent.review_action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認する"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去确认"
+          }
+        }
+      }
+    },
+    "aiconsent.split.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To have AI split this, review the updated AI notice first. You can also write your own steps below."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIで分割するには、更新されたAI処理の説明をご確認ください。下に自分で書くこともできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想让 AI 来拆，先看一下更新后的 AI 处理说明。也可以在下面自己写。"
           }
         }
       }

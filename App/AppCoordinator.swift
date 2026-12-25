@@ -669,6 +669,35 @@ final class AppCoordinator: ObservableObject {
         await processTranscript(trimmed, locale: voiceInput.currentLocale)
     }
 
+    /// 以前同意过、披露更新后还没重新确认的人:Siri 会先存原文,并说「打开 App 同意后
+    /// 自动整理」。有这样的条目时用 toast 引导去确认,同意后立刻补跑。
+    /// 不直接弹披露卡:回前台时可能正开着别的 sheet,根层弹不出来会把 gate 卡死
+    /// (见 `AIConsentSheet` 注释)。
+    private func remindConsentRenewalForPending() async {
+        guard AppGroupConfig.aiConsentNeedsRenewal() else { return }
+        let hasPending: Bool
+        do {
+            hasPending = try await !store.pendingItems().isEmpty
+        } catch {
+            // 只是提醒,读失败不打断;同意后的恢复流程会按既有口径报读取错误。
+            VoiceTodoLog.coordinator.error("coordinator.ai_consent.renewal_pending_read_failed error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            return
+        }
+        guard hasPending, !showAIConsent, !showToast else { return }
+        VoiceTodoLog.coordinator.info("coordinator.ai_consent.renewal_reminder_shown")
+        showToast(
+            message: String(localized: "aiconsent.pending.message"),
+            style: .info,
+            actionTitle: String(localized: "aiconsent.review_action"),
+            action: { [weak self] in
+                Task { @MainActor [weak self] in
+                    guard let self, await self.ensureAIConsent() else { return }
+                    await self.handleAppForeground()
+                }
+            }
+        )
+    }
+
     /// App 进入前台时处理待处理项（并发）
     func handleAppForeground() async {
         guard !isProcessingPending else {
@@ -684,6 +713,7 @@ final class AppCoordinator: ObservableObject {
         // 恢复流程不得把原文发往 AI——等同意后下次前台自然补跑。
         guard AppGroupConfig.aiConsentGranted() else {
             VoiceTodoLog.coordinator.info("coordinator.foreground.pending_skipped reason=ai_consent")
+            await remindConsentRenewalForPending()
             return
         }
 

@@ -26,6 +26,13 @@ enum AppGroupConfig {
     /// 只有 App Group 能跨进程传递。缺省(从未写入)= false:不做隐式默认同意,
     /// 所有用户都须经披露卡显式同意(上线前合规拍板 2026-10-08)。
     static let aiConsentGrantedKey = "aiProcessingConsentGranted"
+
+    /// 用户同意时看到的是哪一版披露文案。早期版本只写布尔值、不写本键,读作 1。
+    static let aiConsentVersionKey = "aiProcessingConsentVersion"
+    /// 当前披露文案的版本。1 = 只说了语音转写文本;2(2026-12-25)= 加上拆小的标题、
+    /// 复盘笔记、常用词和统计数字。**`aiconsent.body` 新增会发送的内容时必须加一**,
+    /// 之前同意过的人会在下次用 AI 功能时重新确认;只改措辞不用动。
+    static let aiConsentCurrentVersion = 2
     private static let widgetInteractionErrorTimestampKey = "VoiceTodoWidgetInteractionErrorTimestamp"
     private static let widgetInteractionErrorOperationKey = "VoiceTodoWidgetInteractionErrorOperation"
     private static let widgetInteractionErrorTodoIDKey = "VoiceTodoWidgetInteractionErrorTodoID"
@@ -158,7 +165,8 @@ enum AppGroupConfig {
         )
     }
 
-    /// 写入「转写文本发送第三方 AI 处理」的同意结果(披露卡 agree 按钮调用)。
+    /// 写入「内容发送第三方 AI 处理」的同意结果(披露卡 agree 按钮调用),
+    /// 同意时一并记下当前披露版本。
     /// `defaults` 仅供测试注入临时 suite;生产走共享容器。
     static func setAIConsentGranted(_ granted: Bool, defaults: UserDefaults? = nil) {
         let target = defaults ?? sharedDefaults()
@@ -167,13 +175,32 @@ enum AppGroupConfig {
             return
         }
         target.set(granted, forKey: aiConsentGrantedKey)
+        if granted {
+            target.set(aiConsentCurrentVersion, forKey: aiConsentVersionKey)
+        } else {
+            target.removeObject(forKey: aiConsentVersionKey)
+        }
     }
 
-    /// 读「转写文本发送第三方 AI 处理」同意状态;从未写入时回退 false(须显式同意)。
+    /// 读「内容发送第三方 AI 处理」同意状态;从未写入时回退 false(须显式同意),
+    /// 同意的是旧版披露也算未同意。
     /// 主 App 与 Siri 扩展进程共用本读取口。`defaults` 仅供测试注入。
     static func aiConsentGranted(defaults: UserDefaults? = nil) -> Bool {
-        let source = defaults ?? sharedDefaults()
-        return source?.object(forKey: aiConsentGrantedKey) as? Bool ?? false
+        guard let version = agreedAIConsentVersion(defaults: defaults) else { return false }
+        return version >= aiConsentCurrentVersion
+    }
+
+    /// 以前同意过,但披露内容后来加了东西,需要重新确认。
+    static func aiConsentNeedsRenewal(defaults: UserDefaults? = nil) -> Bool {
+        guard let version = agreedAIConsentVersion(defaults: defaults) else { return false }
+        return version < aiConsentCurrentVersion
+    }
+
+    /// 用户同意过的披露版本;没同意过为 nil。
+    private static func agreedAIConsentVersion(defaults: UserDefaults?) -> Int? {
+        guard let source = defaults ?? sharedDefaults(),
+              source.object(forKey: aiConsentGrantedKey) as? Bool == true else { return nil }
+        return source.object(forKey: aiConsentVersionKey) as? Int ?? 1
     }
 
     /// 镜像「到点提醒」总开关到 App Group(设置页拨动时调用)。

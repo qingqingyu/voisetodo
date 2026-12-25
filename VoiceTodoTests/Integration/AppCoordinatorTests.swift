@@ -1774,6 +1774,57 @@ final class AIConsentGateTests: XCTestCase {
         XCTAssertFalse(coordinator.showAIConsent, "防御 gate 是静默跳过,不应弹披露卡")
     }
 
+    /// 旧版同意过、披露更新后:gate 重新弹卡,同意后写入当前版本。
+    func testOutdatedConsentShowsSheetAgain() async throws {
+        writeOutdatedConsent()
+        let coordinator = makeCoordinator()
+
+        let pending = Task { await coordinator.ensureAIConsent() }
+        let deadline = Date().addingTimeInterval(2.0)
+        while !coordinator.showAIConsent && Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        XCTAssertTrue(coordinator.showAIConsent, "同意的是旧版披露,应重新弹卡")
+
+        coordinator.handleAIConsentDismissed(granted: true)
+        let granted = await pending.value
+
+        XCTAssertTrue(granted)
+        XCTAssertTrue(AppGroupConfig.aiConsentGranted())
+        XCTAssertFalse(AppGroupConfig.aiConsentNeedsRenewal(), "确认一次后不再重复问")
+    }
+
+    /// 旧版同意过且有 Siri 存的原文:回前台不发 AI、不弹卡,用 toast 引导确认。
+    func testForegroundRemindsRenewalWhenPendingExists() async {
+        writeOutdatedConsent()
+        let store = CoordinatorTestStore(todos: [pendingTodoItem(transcript: "升级后对 Siri 说的原文")])
+        let coordinator = makeCoordinator(store: store)
+
+        await coordinator.handleAppForeground()
+
+        XCTAssertFalse(coordinator.showConfirmSheet, "重新确认前不得发往 AI")
+        XCTAssertFalse(coordinator.showAIConsent, "回前台不直接弹披露卡")
+        XCTAssertTrue(coordinator.showToast, "应提示去确认")
+        XCTAssertNotNil(coordinator.toastAction)
+    }
+
+    /// 旧版同意过但没有待整理的内容:回前台不打扰。
+    func testForegroundStaysQuietWithoutPending() async {
+        writeOutdatedConsent()
+        let coordinator = makeCoordinator()
+
+        await coordinator.handleAppForeground()
+
+        XCTAssertFalse(coordinator.showToast)
+        XCTAssertFalse(coordinator.showAIConsent)
+    }
+
+    /// 早期版本留下的数据:只有布尔值,没有版本号。
+    private func writeOutdatedConsent() {
+        AppGroupConfig.setAIConsentGranted(false)
+        AppGroupConfig.sharedDefaults()?.set(true, forKey: AppGroupConfig.aiConsentGrantedKey)
+    }
+
     /// 同意标志读写与缺省语义(注入临时 suite,不依赖真实 App Group 残留):
     /// 缺省 false = 显式同意原则,不做隐式默认同意。
     func testConsentFlagDefaultAndReadWrite() {
@@ -1782,9 +1833,16 @@ final class AIConsentGateTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         XCTAssertFalse(AppGroupConfig.aiConsentGranted(defaults: defaults), "从未写入必须缺省 false")
+        XCTAssertFalse(AppGroupConfig.aiConsentNeedsRenewal(defaults: defaults), "没同意过不算需要重新确认")
+        // 早期版本只写了布尔值:算同意过旧版,要重新确认。
+        defaults.set(true, forKey: AppGroupConfig.aiConsentGrantedKey)
+        XCTAssertFalse(AppGroupConfig.aiConsentGranted(defaults: defaults))
+        XCTAssertTrue(AppGroupConfig.aiConsentNeedsRenewal(defaults: defaults))
         AppGroupConfig.setAIConsentGranted(true, defaults: defaults)
         XCTAssertTrue(AppGroupConfig.aiConsentGranted(defaults: defaults))
+        XCTAssertFalse(AppGroupConfig.aiConsentNeedsRenewal(defaults: defaults))
         AppGroupConfig.setAIConsentGranted(false, defaults: defaults)
         XCTAssertFalse(AppGroupConfig.aiConsentGranted(defaults: defaults))
+        XCTAssertFalse(AppGroupConfig.aiConsentNeedsRenewal(defaults: defaults), "收回同意后按没同意过处理")
     }
 }

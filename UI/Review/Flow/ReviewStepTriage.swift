@@ -933,12 +933,13 @@ struct ReviewStepTriage: View {
             splitPhase = .failed
             return
         }
-        // 5.1.1:没同意过 AI 处理就不发标题(从旧版本升级、没再走引导页的用户)。
-        // 直接走手写路;不在这里弹披露卡——拆小 sheet 正在弹出,两张 sheet 会抢位置。
+        // 5.1.1:没同意当前披露就不发标题(从旧版本升级的用户)。
+        // 不在这里直接弹披露卡——拆小 sheet 正在弹出,两张 sheet 会抢位置;
+        // 改为在 sheet 里放一个按钮,由用户点开。手写路照常可用。
         // 打开 / 换一批 / 说一句都经过本方法,这一处就管住全部发送。
         guard AppGroupConfig.aiConsentGranted() else {
             VoiceTodoLog.ui.info("review.split.ai_skipped reason=no_consent")
-            splitPhase = .failed
+            splitPhase = ensureConsent == nil ? .failed : .needsConsent
             return
         }
         // loading 期间麦克风行会隐藏——若正在录音(如 ready 态下边录音边点「换一批」),
@@ -1068,6 +1069,8 @@ struct ReviewStepTriage: View {
                                 splitCandidatesHeader
                             case .failed:
                                 splitFailedNote
+                            case .needsConsent:
+                                splitConsentSection(todo)
                             }
 
                             if !splitCandidates.isEmpty {
@@ -1213,6 +1216,36 @@ struct ReviewStepTriage: View {
             .lineLimit(2)
             .minimumScaleFactor(0.7)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 还没同意当前的 AI 处理说明:点按钮看说明,同意后接着拆;不同意就留在手写路。
+    private func splitConsentSection(_ todo: TodoItemData) -> some View {
+        VStack(alignment: .leading, spacing: WarmSpacing.xs) {
+            Text(String(localized: "aiconsent.split.message"))
+                .font(WarmFont.caption(13))
+                .foregroundColor(WarmTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button(String(localized: "aiconsent.review_action")) {
+                Task { @MainActor in
+                    guard let ensureConsent, await ensureConsent() else { return }
+                    // 看说明期间 sheet 可能已关或换了目标。
+                    guard splitTarget?.id == todo.id, splitPhase == .needsConsent else { return }
+                    startSplitLoad(
+                        input: todo.title,
+                        locale: Locale(identifier: todo.localeIdentifier ?? Locale.current.identifier),
+                        wantsAlternative: false
+                    )
+                }
+            }
+            .font(WarmFont.headline(14))
+            .foregroundColor(WarmTheme.primaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .buttonStyle(.plain)
+            .padding(.vertical, WarmSpacing.xs)
+            .accessibilityIdentifier("ReviewSplitConsentButton")
+        }
     }
 
     /// 候选行列表(AI 候选 + 手写行混排;手写行带删除)。
@@ -1365,6 +1398,8 @@ enum SplitPhase {
     case loading
     case ready
     case failed
+    /// 没同意当前的 AI 处理说明,标题没有发出去。
+    case needsConsent
 }
 
 /// 候选来源:ai = 打开/换一批;voice = 「说一句」切条(候选区标题文案不同)。
