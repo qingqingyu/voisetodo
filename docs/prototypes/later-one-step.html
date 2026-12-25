@@ -84,8 +84,9 @@ h1 span{display:inline-block}
 .act{position:absolute;top:0;bottom:0;display:none;place-items:center;color:#fff;font-size:14px;font-weight:600}
 .act.l{left:14px}.act.r{right:12px}.R .act.l,.L .act.r{display:grid}
 .act span{display:flex;align-items:center;justify-content:center;gap:5px;height:44px;min-width:44px;border-radius:22px;background:var(--ink);transition:transform .18s}
-.act.l span{width:max(44px,calc(var(--x,72px) - 28px))}.act.r span{padding:0 14px;background:var(--del)}
-.act svg{width:22px}.hit .act span{transform:scale(1.08)}
+/* 拆小：和分类图标一样的细线图标，没有底色 */
+.act.l span{width:max(44px,calc(var(--x,72px) - 28px));background:none;color:var(--ctext)}.act.r span{padding:0 14px;background:var(--del)}
+.act svg{width:22px}.act.l svg{width:25px}.hit .act span{transform:scale(1.08)}.hit .act.l span{transform:scale(1.22)}
 
 /* ---------- 纸条:稍后里的大任务永远露出下一步 ---------- */
 .slip{margin:0 0 12px 54px;padding:10px 10px 10px 12px;border-radius:12px;background:var(--sub);display:flex;align-items:center;gap:8px}
@@ -229,7 +230,7 @@ h2{font-size:clamp(24px,2.6vw,32px);line-height:1.3;font-weight:700}
   <div>
     <h2>落地时要动的地方</h2>
     <ul>
-      <li><b>右滑</b>今日列表这一侧还空着，用系统自带的滑动。按钮只放一把剪刀，和复盘里的拆小同一个图标；长按菜单里写着“拆小”两个字。</li>
+      <li><b>右滑</b>今日列表这一侧还空着，用系统自带的滑动。按钮是一个细线的台阶图标，没有底色，和分类图标是一套；长按菜单里写着“拆小”两个字。</li>
       <li><b>数据</b>原任务留着，加两个可选字段：步骤、放进稍后的时间。今天那一步是一条普通任务，打勾、Siri 都认得。</li>
       <li><b>小组件</b>有一步在今天时，原任务要跟着藏起来，不然会看到两条。</li>
       <li><b>拆法</b>沿用现有的拆小接口，提醒前先拆好存着。没拆出来就只问一句“先拆小？”。</li>
@@ -265,7 +266,7 @@ const P={
   study:'<path d="M12 6.8C10 5.3 7 4.8 4 5.2v12.6c3-.4 6 .1 8 1.6 2-1.5 5-2 8-1.6V5.2c-3-.4-6 .1-8 1.6zM12 6.8v12.6"/>',
   social:'<path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19c.4-3 2.6-5 5.5-5s5.1 2 5.5 5M15.6 11a2.7 2.7 0 1 0 0-5.2M16.6 14.2c2.2.4 3.6 2.1 3.9 4.8"/>',
   other:'<path d="M4 5h7l9 9-6.5 6.5L4 11.5zM8.2 9h.01"/>',
-  split:'<path d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+  split:'<path d="M4 19.5v-4.8h5.3V9.9h5.4V5H20v14.5z"/>',
   trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
   tick:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   mic:'<path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'
