@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>大任务先拿一步</title>
-<meta name="claude:search" content="可以上手试的待办 App 交互原型。放在「稍后」太久的大任务，每次只拿一步进今天：可以点「今天做」，也可以按住一行往右拉，就地拆开。左边是一台能操作的手机，旁边是五段说明，下面对比了现在的做法、没选的方案和落地要点。深蓝底，珊瑚色点缀。">
+<meta name="claude:search" content="待办 App 新功能的展示页：放在「稍后」太久的大任务，每次只拿一步进今天。最上面是一台能操作的手机，可以右滑拆小、点「今天做」、打勾、过一天；下面按顺序摆出六个画面，再列出特殊情况，以及长按菜单、复盘和小组件的变化。深蓝底，浅橙和珊瑚色点缀。">
 <style>
 :root{color-scheme:light dark;
   /* 页面 */
@@ -33,13 +33,13 @@ h1 span{display:inline-block}
 .phone{grid-area:phone;justify-self:center;width:410px;max-width:100%}
 .screen{position:relative;height:clamp(640px,88vh,790px);border:10px solid #0D1117;border-radius:54px;background:var(--bg);color:var(--t1);overflow:hidden;box-shadow:0 0 0 1.5px #55617480,0 30px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
 .chaps{grid-area:chaps;margin-top:22px;border-top:1px solid var(--line)}
-.chaps button{display:grid;grid-template-columns:14px minmax(0,1fr);gap:2px 14px;width:100%;text-align:start;padding:13px 0;border-bottom:1px solid var(--line);color:var(--on2)}
+.chaps>button{display:grid;grid-template-columns:14px minmax(0,1fr);gap:2px 14px;width:100%;text-align:start;padding:13px 0;border-bottom:1px solid var(--line);color:var(--on2)}
 .chaps i{width:10px;height:10px;border-radius:50%;border:2px solid #7C899D;margin-top:9px}
 .chaps b{color:var(--on);font-size:17px;font-weight:600}
 .chaps span{grid-column:2;font-size:15px;line-height:1.6}
 .chaps [aria-current] i{background:var(--coral);border-color:var(--coral);box-shadow:0 0 0 4px #FF8A6B40}
 .chaps [aria-current] b{color:var(--coral)}
-.chaps button:hover b{color:var(--coral)}
+.chaps>button:hover b{color:var(--coral)}
 .again{margin-top:14px;min-height:44px;padding:0 18px;border:1px solid #7C899D;border-radius:22px;font-size:15px}
 .again:hover{border-color:var(--coral);color:var(--coral)}
 
@@ -107,16 +107,10 @@ h1 span{display:inline-block}
 .st.dn{text-decoration:line-through}.st.dn i{background:var(--ok);border-color:var(--ok)}.st.dn svg{width:13px;stroke:#fff;stroke-width:3.2}
 .go{width:100%;min-height:46px;margin-top:10px;border-radius:23px;background:var(--cta);color:#fff;font-size:16px;font-weight:700}
 .go:active{filter:brightness(.92)}
-.two{display:flex;justify-content:center;gap:12px;margin-top:4px}
+.two{display:flex;justify-content:center;margin-top:4px}
 .two button{display:flex;align-items:center;gap:5px;min-height:44px;padding:0 14px;font-size:14px;color:var(--t2)}
-.two svg{width:17px;color:var(--cta)}
 .sk{height:14px;border-radius:7px;margin:15px 0;background:var(--hair);animation:sk 1s infinite alternate}.sk:nth-child(3){width:78%}.sk:nth-child(4){width:62%}
 @keyframes sk{to{opacity:.45}}
-.wv{display:flex;align-items:center;justify-content:center;gap:4px;height:64px}
-.wv i{width:4px;height:34px;border-radius:2px;background:var(--coral);animation:wv .5s infinite alternate}
-.wv i:nth-child(3n){animation-delay:-.2s}.wv i:nth-child(3n+1){animation-delay:-.35s}
-@keyframes wv{from{transform:scaleY(.2)}}
-.heard{padding:12px 0 18px;font-size:15px;color:var(--t1)}
 
 /* ---------- 底部 ---------- */
 .fade{position:absolute;inset:auto 0 0;height:120px;background:linear-gradient(transparent,var(--bg) 82%);pointer-events:none}
@@ -132,34 +126,47 @@ h1 span{display:inline-block}
 .band{background:var(--field);color:var(--fink);padding:clamp(40px,6vw,72px) max(4vw,16px)}
 .in{max-width:1088px;margin:auto}
 h2{font-size:clamp(24px,2.6vw,32px);line-height:1.3;font-weight:700}
-.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,72px);margin-top:28px}
-.vs h3{font-size:16px;font-weight:600;color:var(--fink2)}
-.num{font-size:clamp(34px,4.4vw,54px);font-weight:700;line-height:1.2;margin:2px 0 16px}.num b{color:light-dark(#C44F35,#FF9C80)}
-.mini{background:var(--card);color:var(--t1);border-radius:16px;overflow:hidden}
-.mini li{padding:11px 16px;font-size:15px;line-height:1.45;border-top:1px solid var(--hair)}
-.mini .cap{padding:5px 16px;font-size:13px;color:var(--t2);background:var(--sub);border:0}
-.mini small{display:block;font-size:13px;color:var(--t2)}
-.mini .new{font-weight:600}.mini .new::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--coral);margin-inline-end:9px;vertical-align:.1em}
-.mini .no{color:var(--t2)}
-.vs p.why{margin-top:14px;font-size:15px;color:var(--fink2);max-width:32em}
-
+.note{margin-top:8px;color:var(--fink2);max-width:40em}.last .note{color:var(--on2)}
+.film{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(18px,2.6vw,32px);margin-top:28px}
+.film li{display:flex;flex-direction:column}
+.film h3,.odd h3,.also h3{font-size:18px;line-height:1.4;font-weight:600}
+.film li>p,.odd li>p,.also li>p{font-size:15px;line-height:1.6;margin:3px 0 14px}.film li>p{color:var(--fink2);flex:1}.odd li>p,.also li>p{color:var(--on2)}
+.still{pointer-events:none}.swipe{display:none}@media(max-width:640px){.swipe{display:inline}}
+.film .screen{zoom:.84;height:730px;border-width:7px;border-radius:38px;box-shadow:0 14px 30px rgba(60,25,15,.18)}
+.film .hd{padding:10px 14px 0}.film .sc{padding:10px 14px 0;overflow:hidden}.film .toast{bottom:14px}
+.film .l1 svg{display:none}.film .bar{width:80px}
 .last{padding:clamp(40px,6vw,72px) max(4vw,16px) clamp(48px,7vw,88px)}
-.last .in{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,5vw,72px)}
-.last li{padding:14px 0;border-top:1px solid var(--line);color:var(--on2);font-size:15px}
-.last ul{margin-top:18px;border-bottom:1px solid var(--line)}
-.last b{display:block;color:var(--on);font-size:16px;font-weight:600}
+.odd{columns:3;column-gap:clamp(18px,2.6vw,32px);margin-top:28px}
+.odd li{break-inside:avoid;padding-bottom:30px}
+.patch{background:var(--bg);color:var(--t1);border-radius:22px;padding:14px;position:relative;overflow:hidden}
+.patch .toast{position:static}
+.also{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(18px,2.6vw,32px);margin-top:28px}
+.also li{display:flex;flex-direction:column}.also .patch{flex:1;display:grid;align-content:center;min-height:300px}
+.menu{width:230px;margin:10px auto 0;border-radius:16px;background:var(--card);box-shadow:0 8px 28px var(--shade);font-size:15px;overflow:hidden}
+.menu span{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 16px}.menu svg{width:19px;stroke-width:1.6}
+.menu small{display:block;padding:10px 16px 2px;font-size:13px;color:var(--t2)}
+.menu .new{background:light-dark(#FDF1EC,#3B302E);font-weight:600}.menu hr{margin:0;border:0;border-top:1px solid var(--hair)}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--t2)}
+.pad i{width:56px;height:56px;max-width:100%;margin:0 auto 6px;border-radius:50%;background:var(--card);color:light-dark(#2A3445,#C5CBD3);display:grid;place-items:center;box-shadow:0 3px 10px var(--shade)}.pad svg{width:24px;stroke-width:2}
+.big{background:var(--card);border-radius:20px;padding:22px 18px;font-size:19px;font-weight:600;text-align:center;margin-bottom:22px;box-shadow:0 3px 14px var(--shade)}
+.wid{width:min(100%,300px);margin:auto;background:var(--card);border-radius:24px;padding:16px 18px;box-shadow:0 4px 18px var(--shade);font-size:15px}
+.wid span{display:flex;align-items:center;gap:10px;min-height:40px}.wid i{width:20px;height:20px;border-radius:50%;border:2px solid var(--ring);flex:none}
+.over{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;margin-bottom:12px;border-radius:16px;background:var(--card);font-size:15px}.over svg{width:19px;color:var(--t2)}.over span{flex:1}.over small{font-size:13px;color:var(--t2)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
 
 @media(max-width:900px){
   .top{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "phone" "chaps";grid-template-rows:none;max-width:560px}
   .top header{padding:4px 0 20px}.chaps{margin-top:28px}
 }
-@media(max-width:640px){.vs,.last .in{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:980px){.film,.also{grid-template-columns:repeat(2,minmax(0,1fr))}.odd{columns:2}}
+@media(max-width:640px){.also{grid-template-columns:minmax(0,1fr)}.odd{columns:1}.also .patch{min-height:0}
+.film{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1*max(4vw,16px));padding:0 max(4vw,16px) 30px;scroll-padding-inline:max(4vw,16px)}.film li{flex:0 0 min(84%,330px);scroll-snap-align:start}}
 @media(max-width:480px){
   /* 真手机上:去掉外框,跟着页面一起滚 */
   .top{padding-inline:0}.top header,.chaps{margin-inline:16px}
-  .phone{width:100%}.screen{height:auto;border:0;border-radius:24px;box-shadow:none;margin-inline:0}
-  .sc{overflow:visible;padding-inline:16px}.hd{padding-inline:16px;border-radius:24px 24px 0 0}
-  .toast{position:fixed;bottom:max(16px,env(safe-area-inset-bottom))}
+  .phone{width:100%}.phone .screen{height:auto;border:0;border-radius:24px;box-shadow:none;margin-inline:0}
+  .phone .sc{overflow:visible;padding-inline:16px}.phone .hd{padding-inline:16px;border-radius:24px 24px 0 0}
+  .phone .toast{position:fixed;bottom:max(16px,env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -169,12 +176,12 @@ h2{font-size:clamp(24px,2.6vw,32px);line-height:1.3;font-weight:700}
 <section class="top">
   <header>
     <h1><span>稍后里的大任务，</span><span>一次只拿一步</span></h1>
-    <p class="lead">界面可以直接操作：点“今天做”，或者按住一行往右拉。任务是示例，AI 拆法和语音是预先写好的。</p>
+    <p class="lead">这台手机可以直接操作：点“今天做”，把稍后里的任务往右滑，打个勾，或者过一天看看。任务和拆出来的步骤都是示例。</p>
   </header>
   <div class="phone">
     <div class="screen" id="screen">
       <div class="hd">
-        <div class="l1"><b>周五</b><span id="date">10月30日</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.18V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.73l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.27 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.18l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+        <div class="l1"><b id="wd">周五</b><span id="date">10月30日</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.18V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 7.18 19.73l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.27 7.18l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.18l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
         <div class="l2"><b>今日</b><span>日历</span><div class="bar"><i id="bar"></i></div><output id="cnt"></output></div>
       </div>
       <div class="sc" id="sc"><div id="list"></div></div>
@@ -185,57 +192,27 @@ h2{font-size:clamp(24px,2.6vw,32px);line-height:1.3;font-weight:700}
     </div>
   </div>
   <div class="chaps" id="chaps">
-    <button data-c="1"><i></i><b>一天最多提醒一件</b><span>放满 5 天没动的，挑一件，把想好的第一步直接写在它下面。点“今天做”就行，不用先琢磨怎么拆。没理它，7 天内不再提。</span></button>
-    <button data-c="2"><i></i><b>往右拉，就地拆开</b><span>不用等它放久，哪件看着不想动就拉哪件。先给三步，第一步最小。不合适就换一批，或者自己说一句。</span></button>
-    <button data-c="3"><i></i><b>今天只多一件事</b><span>只有选中的那步进今天，下面写着它属于哪件事。剩下的收在原任务里，稍后不会变长。</span></button>
-    <button data-c="4"><i></i><b>做完一步，递上下一步</b><span>想继续就点“接着做”。不点也没关系，它回到稍后，露出下一步，哪天有空再拿。</span></button>
-    <button data-c="5"><i></i><b>还是没动，就问要不要放下</b><span>第二次提醒时多一个“不做了”。连最小的一步都不想做，多半是这件事可以不做。</span></button>
-    <button class="again" id="again" style="display:block;width:auto;text-align:center;border:1px solid #7C899D;color:var(--on);padding:0 18px">从头再试一遍</button>
+    <button data-c="1"><i></i><b>放久了，提醒一件</b><span>放满 5 天没动的，一天最多挑一件，第一步直接写在下面。</span></button>
+    <button data-c="2"><i></i><b>往右滑，就地拆开</b><span>不用等提醒，稍后里哪件不想动就滑哪件。</span></button>
+    <button data-c="3"><i></i><b>今天只多一步</b><span>选中的那步进今天，原任务先收起来。</span></button>
+    <button data-c="4"><i></i><b>做完一步，递上下一步</b><span>点“接着做”就继续；不点，它带着下一步回到稍后。</span></button>
+    <button data-c="5"><i></i><b>当天没做，第二天自动收回</b><span>不算过期。普通任务没做完才会进上面那条横幅。</span></button>
+    <button data-c="6"><i></i><b>还是没动，就问要不要放下</b><span>隔 7 天再提，多一个“不做了”。</span></button>
+    <p class="ctl"><button class="again" id="next">过一天</button><button class="again" id="again" data-c="0">从头再试</button></p>
   </div>
 </section>
 
 <section class="band"><div class="in">
-  <h2>拆一件大任务，稍后还剩几件</h2>
-  <div class="vs">
-    <div>
-      <h3>现在的拆小</h3>
-      <p class="num">3 件变 5 件</p>
-      <ul class="mini">
-        <li class="cap">今天</li><li class="no">没有多出能做的事</li>
-        <li class="cap">稍后</li><li class="new">把手机相册导到电脑</li><li class="new">筛掉重复和废片</li><li class="new">传一份到网盘</li><li>重新布置书桌</li><li>列一下想看的电影</li>
-      </ul>
-      <p class="why">原来那件不见了，三步混进稍后，看不出是同一件事，天数也从零算起。</p>
-    </div>
-    <div>
-      <h3>一次只拿一步</h3>
-      <p class="num">3 件变 <b>2 件</b></p>
-      <ul class="mini">
-        <li class="cap">今天</li><li class="new">把手机相册导到电脑<small>整理旧照片并导出备份 · 1/3</small></li>
-        <li class="cap">稍后</li><li>重新布置书桌</li><li>列一下想看的电影</li>
-      </ul>
-      <p class="why">拆出来的东西马上能做。做完一步，下一步才露面。</p>
-    </div>
-  </div>
+  <h2>从头到尾六个画面</h2>
+  <p class="note">同一件事“整理旧照片并导出备份”，从提醒到第二天。<span class="swipe">左右滑着看。</span></p>
+  <ol class="film" id="film"></ol>
 </div></section>
 
 <section class="last"><div class="in">
-  <div>
-    <h2>没选的三种做法</h2>
-    <ul>
-      <li><b>右滑，弹出现在那张拆小表单</b>改动最小，可是藏着看不见，拆完那几条还是全回稍后。</li>
-      <li><b>把放久的并进“之前还有几件没做完”</b>点进去是一张张清理。清单短了，事情还是没开始。</li>
-      <li><b>记的时候就问要不要拆</b>随口一记会变慢，而且那时候还不知道哪件会拖。</li>
-    </ul>
-  </div>
-  <div>
-    <h2>落地时要动的地方</h2>
-    <ul>
-      <li><b>右滑</b>今日列表这一侧还空着，用系统自带的滑动。按钮是一个细线的清单图标，没有底色，和分类图标是一套；长按菜单里写着“拆小”两个字。</li>
-      <li><b>数据</b>原任务留着，加两个可选字段：步骤、放进稍后的时间。今天那一步是一条普通任务，打勾、Siri 都认得。</li>
-      <li><b>小组件</b>有一步在今天时，原任务要跟着藏起来，不然会看到两条。</li>
-      <li><b>拆法</b>沿用现有的拆小接口，提醒前先拆好存着。没拆出来就只问一句“先拆小？”。</li>
-    </ul>
-  </div>
+  <h2>不那么顺的时候</h2>
+  <ul class="odd" id="odd"></ul>
+  <h2 style="margin-top:36px">别的地方也会跟着变</h2>
+  <ul class="also" id="also"></ul>
 </div></section>
 </main>
 
@@ -247,15 +224,11 @@ const list=$('list'), sc=$('sc'), screen_=$('screen'), fin=$('fin'), toastEl=$('
 /* ---------- 示例数据 ---------- */
 const T={
   plant:{t:'给阳台的花浇水',c:'life',tier:'am',small:1},
-  report:{t:'整理季度报告',c:'work',tier:'timed',time:'18:00',
-    sets:[['列出要讲的三个数字','把数据填进表里','写一段结论'],['翻出上季度那份','改掉过期的数字','补上这季度的两张图']],
-    say:['先对数字，再画图，最后写结论',['对一遍数字','画两张图','写结论']]},
+  report:{t:'整理季度报告',c:'work',tier:'timed',time:'18:00'},
   photos:{t:'整理旧照片并导出备份',c:'life',
-    sets:[['把手机相册导到电脑','筛掉重复和废片','传一份到网盘'],['删掉所有截图','挑出今年想留的','传到网盘存一份']],
-    say:['先删截图，再挑想留的，最后传网盘',['删掉截图','挑出想留的','传到网盘']]},
+    sets:[['把手机相册导到电脑','筛掉重复和废片','传一份到网盘'],['删掉所有截图','挑出今年想留的','传到网盘存一份']]},
   desk:{t:'重新布置书桌',c:'other',
-    sets:[['把桌面清空擦一遍','量好收纳盒的尺寸','把线理好装回去'],['拍一张现在的桌面','圈出最碍事的三样','先挪走一样']],
-    say:['先清桌面，再理线，最后买收纳',['清空桌面','把线理好','买收纳盒']]},
+    sets:[['把桌面清空擦一遍','量好收纳盒的尺寸','把线理好装回去'],['拍一张现在的桌面','圈出最碍事的三样','先挪走一样']]},
   movie:{t:'列一下想看的电影',c:'life',small:1},
   listen:{t:'练英语听力 20 分钟',c:'study'},
   call:{t:'给爸妈打电话',c:'social'}
@@ -269,53 +242,59 @@ const P={
   split:'<path d="M4 6h16M10 12h10M10 18h10"/><path stroke-width="2.3" d="M5.2 12h.01M5.2 18h.01"/>',
   trash:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
   tick:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
-  mic:'<path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>'
+  clock:'<path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4.5v3.6h3.6M12 8v4.3l2.8 1.7"/>',
+  dot:'<circle cx="12" cy="12" r="7.5" stroke-dasharray="1 3.6"/>',
+  haze:'<path d="M7 14a5 5 0 1 1 10 0M4 17.5h16M8 21h8M12 3v2.5M4.8 7l1.8 1.6M19.2 7l-1.8 1.6"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+  moon:'<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+  cal:'<path d="M4 6.5h16v13H4zM4 10.5h16M8 4v4M16 4v4M12 13v4M10 15h4"/>',
+  x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  right:'<path d="M4.5 12h15M13.5 6l6 6-6 6"/>'
 };
 const ico=(n,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const TIER={all:'整天',am:'上午',pm:'下午',timed:'按时间'}, CN=['零','一','二','三','四'];
 
 /* ---------- 状态 ---------- */
-const plan0=(id,n=0,live=false)=>({steps:[...T[id].sets[0]],set:0,n,live,origin:'later',src:'ai'});
-const base=()=>({date:'10月30日',today:['plant','report'],later:['photos','desk','movie'],
+const plan0=(id,n=0,live=false)=>({steps:[...T[id].sets[0]],set:0,n,live});
+const DAY=['周五 10月30日','周六 10月31日','周日 11月1日','周一 11月2日','周二 11月3日','周三 11月4日','周四 11月5日','周五 11月6日'];
+const base=()=>({day:0,over:[],today:['plant','report'],later:['photos','desk','movie'],
   done:[{k:'t:listen',id:'listen'},{k:'t:call',id:'call'}],plan:{photos:plan0('photos')},
-  open:null,phase:'',pick:0,heard:'',nudge:{id:'photos',days:6},ask:null});
+  since:{photos:-6,desk:-5,movie:-5},seen:{photos:[0]},open:null,phase:'',pick:0,nudge:{id:'photos',days:6}});
 let S=base(), prev=null, demo=0, chap=1;
 const snap=()=>{prev=JSON.stringify(S)}, undo=()=>{if(prev){S=JSON.parse(prev);prev=null;render()}};
 
 /* ---------- 画列表 ---------- */
 const stepKey=(id,s)=>`s:${id}:${s}`;
+const ask=(days,q,btns)=>`<div class="slip ask"><p><small>放了 ${days} 天</small>${q}</p>${btns}</div>`;
+const pill=(a,t,f,q='')=>`<button class="pill ${q}" data-a="${a}" data-f="${f}"><span>${t}</span></button>`;
 function slip(id){
-  const p=S.plan[id];
-  if(S.ask?.id===id)return `<div class="slip ask"><p><small>放了 ${S.ask.days} 天</small>还想做吗？</p>
-    <button class="pill" data-a="open" data-f="ask-open"><span>先做一步</span></button><button class="pill q" data-a="drop"><span>不做了</span></button></div>`;
-  const nud=S.nudge?.id===id;
-  if(!p||!(nud||p.n>0))return '';
-  const s=p.steps[p.n];
-  return `<div class="slip"><button class="say" data-a="open" data-f="say-${id}" aria-label="看看怎么拆"><small>${nud?`放了 ${S.nudge.days} 天，先做这一步`:`下一步 · ${p.n+1}/${p.steps.length}`}</small><b data-k="${stepKey(id,s)}">${s}</b></button>
-    <button class="pill" data-a="take" data-f="take-${id}"><span>今天做</span></button></div>`;
+  const p=S.plan[id], g=S.nudge?.id===id?S.nudge:null;
+  if(p?.n>0||(g&&p&&!g.again)){
+    const s=p.steps[p.n];
+    return `<div class="slip"><button class="say" data-a="open" data-f="say-${id}" aria-label="看看怎么拆"><small>${p.n>0?`下一步 · ${p.n+1}/${p.steps.length}`:`放了 ${g.days} 天，先做这一步`}</small><b data-k="${stepKey(id,s)}">${s}</b></button>${pill('take','今天做','take-'+id)}</div>`;
+  }
+  if(!g)return '';
+  if(g.again)return ask(g.days,'还想做吗？',pill(T[id].small?'whole':'open',T[id].small?'今天做':'先做一步','ask-open')+pill('drop','不做了','ask-drop','q'));
+  return T[id].small?ask(g.days,'今天做掉？',pill('whole','今天做','ask-open')):ask(g.days,'先拆小？',pill('open','拆小','ask-open'));
 }
 function panel(id){
-  const p=S.plan[id], t=T[id], later=S.later.includes(id), close='<button data-a="close" data-f="close">收起</button>';
-  if(S.phase==='small')return `<div class="pan"><div class="ph"><span></span>${close}</div><p style="font-size:15px;padding-bottom:6px">这件已经够小了，不用拆。</p>${later?'<button class="go" data-a="whole" data-f="go">今天就做</button>':''}</div>`;
-  if(S.phase==='load')return `<div class="pan"><div class="ph"><span>正在想怎么拆…</span>${close}</div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>`;
-  if(S.phase==='listen')return `<div class="pan"><div class="ph"><span>在听…</span>${close}</div>${S.heard?`<p class="heard">“${S.heard}”</p>`:`<div class="wv">${'<i></i>'.repeat(17)}</div>`}</div>`;
-  return `<div class="pan"><div class="ph"><span>${p.src==='voice'?'按你说的，切成这几条':`先拆成${CN[p.steps.length]}步试试`}</span>${close}</div>
-    <div role="radiogroup" aria-label="今天先做哪一步">${p.steps.map((s,i)=>i<p.n
-      ?`<div class="st dn"><i>${ico('tick')}</i><span>${s}</span></div>`
-      :`<button class="st" role="radio" aria-checked="${i===S.pick}" data-a="pick" data-i="${i}" data-f="st${i}"><i>${i+1}</i><span data-k="${stepKey(id,s)}">${s}</span></button>`).join('')}</div>
-    <button class="go" data-a="take" data-f="go">今天先做这步</button>
-    <div class="two"><button data-a="regen" data-f="regen">换一批</button><button data-a="say" data-f="sayit">${ico('mic')}说一句</button></div></div>`;
+  const p=S.plan[id], close='<button data-a="close" data-f="close">收起</button>', pan=(h,b)=>`<div class="pan"><div class="ph"><span>${h}</span>${close}</div>${b}</div>`;
+  if(S.phase==='small')return pan('','<p style="font-size:15px;padding-bottom:6px">这件已经够小了，不用拆。</p><button class="go" data-a="whole" data-f="go">今天就做</button>');
+  if(S.phase==='load')return pan('正在想怎么拆…','<div class="sk"></div><div class="sk"></div><div class="sk"></div>');
+  if(S.phase==='fail')return pan('','<p style="font-size:15px;padding-bottom:6px">没拆出来，检查一下网络再试。</p><div class="two"><button data-a="open">重试</button></div>');
+  return pan(p.n?`还剩 ${p.steps.length-p.n} 步`:`先拆成${CN[p.steps.length]}步试试`,`<div role="radiogroup" aria-label="今天先做哪一步">${p.steps.map((s,i)=>i<p.n?'':`<button class="st" role="radio" aria-checked="${i===S.pick}" data-a="pick" data-i="${i}" data-f="st${i}"><i>${i+1}</i><span data-k="${stepKey(id,s)}">${s}</span></button>`).join('')}</div>
+    <button class="go" data-a="take" data-f="go">今天先做这步</button>${p.n?'':'<div class="two"><button data-a="regen" data-f="regen">换一批</button></div>'}`);
 }
 function row(id,o={}){
   const t=T[id], p=S.plan[id], live=!o.later&&p?.live, open=S.open===id;
   const title=live?p.steps[p.n]:t.t, sub=live?`${t.t} · ${p.n+1}/${p.steps.length}`:'';
-  return `<div class="row${o.nohair?' nohair':''}${open?' open':''}" data-row data-id="${id}" data-k="${live?stepKey(id,title):'t:'+id}" tabindex="0" data-f="row-${id}" aria-label="${title}。右方向键拆小，左方向键删除">
-    <button class="act l" data-a="open" tabindex="-1" aria-label="拆小"><span>${ico('split')}</span></button><button class="act r" data-a="del" tabindex="-1"><span>${ico('trash')}删除</span></button>
+  return `<div class="row${o.nohair?' nohair':''}${open?' open':''}" data-row data-id="${id}" data-k="${live?stepKey(id,title):'t:'+id}" tabindex="0" data-f="row-${id}" aria-label="${title}。${o.later?'右方向键拆小，':''}左方向键删除">
+    ${o.later?`<button class="act l" data-a="open" tabindex="-1" aria-label="拆小"><span>${ico('split')}</span></button>`:''}<button class="act r" data-a="del" tabindex="-1"><span>${ico('trash')}删除</span></button>
     <div class="front"><div class="line"><button class="chk" data-a="check" data-f="chk-${id}" aria-label="完成：${title}"><i>${ico('tick')}</i></button>${ico(t.c,'cat '+t.c)}
       <div class="tx"><span class="ti">${t.time?`<span class="chip">${t.time}</span>`:''}${title}</span>${sub?`<span class="sb">${sub}</span>`:''}</div></div>${open?panel(id):(o.later?slip(id):'')}</div></div>`;
 }
 function html(){
-  let h='';
+  let h=S.over.length?`<div class="over" data-row data-k="h:over">${ico('clock')}<span>之前还有 ${S.over.length} 件没做完</span><small>处理 ›</small></div>`:'';
   if(S.today.length){
     h+='<div class="card">';
     const g=['all','am','pm','timed'].map(k=>[k,S.today.filter(i=>(T[i].tier||'all')===k)]).filter(x=>x[1].length);
@@ -332,7 +311,7 @@ function render(){
   if(!calm())list.querySelectorAll('[data-k]').forEach(e=>was.set(e.dataset.k,e.getBoundingClientRect()));
   list.innerHTML=html(); sc.scrollTop=top;
   if(foc)list.querySelector(`[data-f="${foc}"]`)?.focus({preventScroll:true});
-  $('date').textContent=S.date;
+  const [w,dt]=DAY[S.day].split(' '); $('wd').textContent=w; $('date').textContent=dt; $('next').disabled=S.day>=DAY.length-1;
   const n=S.done.length, all=n+S.today.length+S.later.length;
   $('cnt').textContent=`${n} / ${all}`; $('bar').style.width=100*n/all+'%';
   if(!calm())list.querySelectorAll('[data-row]').forEach(e=>{
@@ -362,12 +341,11 @@ $('tact').onclick=()=>{const f=tfn;hideToast();stop();f?.()};
 /* ---------- 动作 ---------- */
 const drop=(a,x)=>a.filter(i=>i!==x);
 function openSplit(id){
-  hideToast(); S.open=id; S.heard='';
-  if(S.ask?.id===id)S.ask=null;
+  hideToast(); S.open=id;
   const p=S.plan[id];
   if(T[id].small)S.phase='small';
   else if(p){S.phase='ready';S.pick=p.n}
-  else{S.phase='load';wait(1000,()=>{if(S.open!==id||S.phase!=='load')return;S.plan[id]={...plan0(id),origin:S.later.includes(id)?'later':'today'};S.phase='ready';S.pick=0;render();see(id)})}
+  else{S.phase='load';wait(1000,()=>{if(S.open!==id||S.phase!=='load')return;S.plan[id]=plan0(id);S.phase='ready';S.pick=0;render();see(id)})}
   mark(2); render(); see(id);
 }
 const wait=(ms,f)=>setTimeout(f,ms);
@@ -375,7 +353,7 @@ function take(id,pick){
   snap(); if(S.open===id){S.open=null;prev=JSON.stringify({...JSON.parse(prev),open:null})}
   const p=S.plan[id];
   if(pick>p.n){const [x]=p.steps.splice(pick,1);p.steps.splice(p.n,0,x)}
-  p.live=true; S.later=drop(S.later,id); if(!S.today.includes(id))S.today.unshift(id);
+  p.live=true; S.since[id]=S.day; S.later=drop(S.later,id); if(!S.today.includes(id))S.today.unshift(id);
   if(S.nudge?.id===id)S.nudge=null;
   mark(3); render(); if(innerWidth>480)sc.scrollTo({top:0,behavior:calm()?'auto':'smooth'});
   const left=p.steps.length-p.n-1;
@@ -388,7 +366,7 @@ function finish(id){
     snap(); const p=S.plan[id], t=T[id]; if(S.open===id)S.open=null;
     if(!p?.live){
       const from=S.later.includes(id)?'later':'today';
-      S.later=drop(S.later,id);S.today=drop(S.today,id);S.done.unshift({k:'t:'+id,id,from}); if(S.nudge?.id===id)S.nudge=null; if(S.ask?.id===id)S.ask=null;
+      S.later=drop(S.later,id);S.today=drop(S.today,id);S.done.unshift({k:'t:'+id,id,from}); if(S.nudge?.id===id)S.nudge=null;
       render(); return toast('完成了','撤销',undo);
     }
     const s=p.steps[p.n]; p.n++;
@@ -398,9 +376,9 @@ function finish(id){
       p.live=false;S.today=drop(S.today,id);S.done.unshift({k:'t:'+id,id,whole:1,sub:`${p.steps.length} 步都做完了`});
       mark(4);render();return toast(`整件做完了：${t.t}`);
     }
-    if(p.origin==='later'){p.live=false;S.today=drop(S.today,id);S.later.unshift(id)}
+    p.live=false;S.today=drop(S.today,id);S.later.unshift(id);S.since[id]=S.day;
     mark(4);render();
-    p.origin==='later'?toast(`做完 ${p.n}/${p.steps.length}。下一步：${next}`,'接着做',()=>take(id,p.n)):toast(`做完 ${p.n}/${p.steps.length}。接着是：${next}`);
+    toast(`做完 ${p.n}/${p.steps.length}。下一步：${next}`,'接着做',()=>{const q=S.plan[id];if(q&&!q.live&&q.steps[q.n])take(id,q.n)});
   });
 }
 function uncheck(n){
@@ -411,14 +389,27 @@ function uncheck(n){
   else (d.from==='later'?S.later:S.today).push(id);
   render();
 }
-function remove(id,word){snap();S.later=drop(S.later,id);S.today=drop(S.today,id);if(S.nudge?.id===id)S.nudge=null;if(S.ask?.id===id)S.ask=null;S.open=null;render();toast(`${word}：${T[id].t}`,'撤销',undo)}
+function remove(id,word){
+  snap(); const p=S.plan[id], live=p?.live, name=live?p.steps[p.n]:T[id].t; S.open=null;
+  S.today=drop(S.today,id); S.later=drop(S.later,id); if(S.nudge?.id===id)S.nudge=null;
+  if(live){p.live=false;S.later.unshift(id)} /* 删的是那一步:原任务回到稍后 */
+  render(); toast(`${word}：${name}`,'撤销',undo);
+}
+/* 过一天:没做完的步骤收回稍后,普通任务进横幅,再挑一件提醒 */
+function nextDay(){
+  if(S.day>=DAY.length-1)return; hideToast(); prev=null; S.day++; S.open=null;
+  S.today.forEach(id=>{const p=S.plan[id];if(p?.live){p.live=false;S.later.unshift(id)}else S.over.push(id)});
+  S.over=drop(S.over,'listen'); S.today=['listen']; S.done=[]; S.nudge=null;
+  const id=S.later.find(i=>S.day-(S.since[i]??S.day)>=5&&!(S.plan[i]?.n>0)&&!(S.seen[i]?.length&&S.day-S.seen[i].at(-1)<7));
+  if(id){const h=S.seen[id]=[...(S.seen[id]||[]),S.day]; if(!T[id].small&&!S.plan[id])S.plan[id]=plan0(id); S.nudge={id,days:S.day-S.since[id],again:h.length>1}}
+  render();
+}
 const act={
   open:id=>openSplit(id), close:()=>{S.open=null;render()},
   take:id=>take(id,S.open===id?S.pick:S.plan[id].n), check:finish, del:id=>remove(id,'已删除'), drop:id=>remove(id,'不做了'),
   whole:id=>{snap();S.open=null;S.later=drop(S.later,id);S.today.unshift(id);render();sc.scrollTo({top:0,behavior:calm()?'auto':'smooth'});toast('放进今天了','撤销',undo)},
   pick:(id,b)=>{S.pick=+b.dataset.i;render()},
-  regen:id=>{S.phase='load';render();wait(750,()=>{if(S.open!==id||S.phase!=='load')return;const p=S.plan[id];p.set=(p.set+1)%T[id].sets.length;p.src='ai';p.steps=[...p.steps.slice(0,p.n),...T[id].sets[p.set].slice(p.n)];S.pick=p.n;S.phase='ready';render()})},
-  say:id=>{S.phase='listen';S.heard='';render();wait(1500,()=>{if(S.open!==id||S.phase!=='listen')return;S.heard=T[id].say[0];render();wait(1100,()=>{if(S.open!==id||S.phase!=='listen')return;const p=S.plan[id];p.src='voice';p.steps=[...p.steps.slice(0,p.n),...T[id].say[1].slice(p.n)];S.pick=p.n;S.phase='ready';render()})})},
+  regen:id=>{S.phase='load';render();wait(750,()=>{if(S.open!==id||S.phase!=='load')return;const p=S.plan[id];p.set=(p.set+1)%T[id].sets.length;p.steps=[...p.steps.slice(0,p.n),...T[id].sets[p.set].slice(p.n)];S.pick=p.n;S.phase='ready';render()})},
   uncheck:(_,b)=>uncheck(+b.dataset.n)
 };
 let dragged=false;
@@ -427,12 +418,12 @@ list.addEventListener('click',e=>{
   stop(); const b=e.target.closest('[data-a]'), r=e.target.closest('.row'); if(!r)return;
   if(b)return act[b.dataset.a](r.dataset.id,b);
   if(+r.dataset.x)return settle(r,0);
-  if(r.classList.contains('on')||r.classList.contains('open')||calm())return;
+  if(r.classList.contains('on')||r.classList.contains('open')||calm()||!r.querySelector('.act.l'))return;
   /* 点一下行:露个边,提示这里能往右拉 */
   r.classList.add('R','slid');wait(320,()=>+r.dataset.x||r.classList.remove('slid'));r.querySelector('.front').animate([{transform:'none'},{transform:'translateX(56px)'},{transform:'none'}],{duration:620,easing:'ease-in-out'}).onfinish=()=>{if(!+r.dataset.x)r.classList.remove('R')};
 },true);
 list.addEventListener('keydown',e=>{const r=e.target;if(!r.classList?.contains('row')||r.classList.contains('on'))return;
-  if(e.key==='ArrowRight'){e.preventDefault();stop();openSplit(r.dataset.id)}
+  if(e.key==='ArrowRight'){e.preventDefault();stop();if(r.querySelector('.act.l'))openSplit(r.dataset.id)}
   if(e.key==='ArrowLeft'){e.preventDefault();stop();r.classList.contains('open')?act.close():remove(r.dataset.id,'已删除')}});
 
 /* ---------- 左右滑 ---------- */
@@ -457,7 +448,7 @@ addEventListener('pointermove',e=>{
     d.on=true; stop(); try{d.r.setPointerCapture(e.pointerId)}catch{}
     list.querySelectorAll('.row').forEach(o=>o!==d.r&&+o.dataset.x&&settle(o,0));
   }
-  const x=d.b+dx, lim=d.r.offsetWidth*.6; setX(d.r,Math.abs(x)>lim?Math.sign(x)*(lim+(Math.abs(x)-lim)*.25):x);
+  const x=d.r.querySelector('.act.l')?d.b+dx:Math.min(0,d.b+dx), lim=d.r.offsetWidth*.6; setX(d.r,Math.abs(x)>lim?Math.sign(x)*(lim+(Math.abs(x)-lim)*.25):x);
 });
 const up=e=>{
   if(!d||e.pointerId!==d.id)return; const {r,on}=d, x=+r.dataset.x||0, id=r.dataset.id; d=null; if(!on)return;
@@ -490,17 +481,57 @@ function play(n){
   stop(); hideToast(); const my=demo; S=base(); prev=null;
   if(n===3){S.open='photos';S.phase='ready';S.pick=0}
   if(n===4){S.plan.photos.live=true;S.nudge=null;S.later=['desk','movie'];S.today.unshift('photos')}
-  if(n===5){S.date='11月6日';S.nudge=null;S.ask={id:'photos',days:13};S.today=['plant'];S.done=[{k:'t:listen',id:'listen'}]}
+  if(n===5){S.plan.photos.live=true;S.since.photos=0;S.nudge=null;S.later=['desk','movie'];S.today.unshift('photos')}
+  if(n===6){S.day=6;S.over=['plant','report'];S.today=['listen'];S.done=[];S.nudge=null;S.seen={photos:[0],desk:[1],movie:[2]};S.plan.desk=plan0('desk');nextDay()}
   render(); mark(n); sc.scrollTop=0; if(n===3)see('photos');
   const later=(ms,f)=>wait(calm()?0:ms,()=>my===demo&&f());
   if(n===2)later(450,()=>swipeDemo('photos'));
   if(n===3)later(900,()=>tap('.go',()=>take('photos',0)));
   if(n===4)later(700,()=>tap('[data-f="chk-photos"]',()=>finish('photos')));
+  if(n===5)later(1300,nextDay);
 }
 $('chaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   play(+b.dataset.c||1);
   const r=screen_.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.5)screen_.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})};
 $('mic').onclick=()=>toast('录音照旧，这里不演示');
+$('next').onclick=e=>{e.stopPropagation();stop();nextDay();mark(S.nudge?.again?6:5);
+  const r=screen_.getBoundingClientRect(); if(r.top<0||r.top>innerHeight*.5)screen_.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})};
+
+/* ---------- 静态画面:和上面那台手机用同一套画法 ---------- */
+const at=(st,f)=>{const keep=S;S={...base(),...st};const r=f();S=keep;return r};
+const still=(st,msg,btn)=>at(st,()=>{
+  const n=S.done.length, all=n+S.today.length+S.later.length, [w,dt]=DAY[S.day].split(' ');
+  return `<div class="screen still" inert><div class="hd"><div class="l1"><b>${w}</b><span>${dt}</span></div><div class="l2"><b>今日</b><span>日历</span><div class="bar"><i style="width:${100*n/all}%"></i></div><output>${n} / ${all}</output></div></div><div class="sc">${html()}</div>${msg?tip(msg,btn):''}</div>`});
+const tip=(m,b)=>`<div class="toast"><span>${m}</span>${b?`<button>${b}</button>`:''}</div>`;
+const one=(id,st)=>at(st,()=>`<div class="patch still" inert><div class="card">${row(id,{later:1})}</div></div>`);
+const pp=(n,live)=>({photos:{...plan0('photos',n,live)}}), rest=['desk','movie'];
+const st1={k:'s1',id:'photos',t:T.photos.sets[0][0],sub:`${T.photos.t} · 1/3`};
+const li=([h,p,x])=>`<li><h3>${h}</h3><p>${p}</p>${x}</li>`;
+$('film').innerHTML=[
+  ['提醒','放了 6 天，第一步已经写好。别的任务不提醒。',still({})],
+  ['右滑','露出清单图标，没有底色，滑开的地方是圆角。',still({}).replace('data-id="photos"','data-id="photos" data-slid')],
+  ['展开','就地列出三步，默认选第一步，也可以改选。',still({open:'photos',phase:'ready'})],
+  ['进今天','只多这一步，下面写着它属于哪件事。稍后从 3 件变 2 件。',still({nudge:null,plan:pp(0,true),later:rest,today:['photos','plant','report']},'今天先做这步，剩下 2 步收着','撤销')],
+  ['做完一步','原任务回到稍后，带着下一步。',still({nudge:null,plan:pp(1),done:[st1,...base().done]},'做完 1/3。下一步：筛掉重复和废片','接着做')],
+  ['当天没做','第二天那一步自动收回，不进“没做完”的横幅。今天轮到提醒另一件。',still({day:1,over:['plant','report'],today:['listen'],done:[],plan:{...pp(0),desk:plan0('desk')},nudge:{id:'desk',days:6}})]
+].map(li).join('');
+document.querySelectorAll('[data-slid]').forEach(r=>{r.classList.add('R','slid');r.querySelector('.front').style.transform='translateX(72px)'});
+$('odd').innerHTML=[
+  ['还没拆过','还没用过拆小的人，或者没提前想出第一步。',one('desk',{nudge:{id:'desk',days:6}})],
+  ['本来就很小','不用拆，直接问今天做不做。',one('movie',{nudge:{id:'movie',days:6}})],
+  ['第二次提醒','隔 7 天还没动，多一个“不做了”。',one('photos',{nudge:{id:'photos',days:13,again:true}})],
+  ['第一次拆，要等几秒','拆好会存下来，下次打开不用再等。',one('desk',{open:'desk',phase:'load'})],
+  ['没拆出来','多半是没网。',one('desk',{open:'desk',phase:'fail'})],
+  ['右滑了一件小事','不硬拆。',one('movie',{open:'movie',phase:'small'})],
+  ['做过一步以后再展开','只列剩下的，不能再换一批。',one('photos',{nudge:null,plan:pp(1),open:'photos',phase:'ready',pick:1})],
+  ['最后一步做完','原任务自动打勾。',`<div class="patch still" inert>${tip('整件做完了：整理旧照片并导出备份')}</div>`]
+].map(li).join('');
+const m=(i,t,c='')=>`<span class="${c}">${ico(i)}${t}</span>`, pb=(i,t,c='')=>`<div><i${c}>${ico(i)}</i>${t}</div>`, ww=t=>`<span><i></i>${t}</span>`;
+$('also').innerHTML=[
+  ['长按菜单','多一项“拆小”，忘了图标是什么意思时能看到字。',`<div class="patch still" inert><div class="card">${at({nudge:null},()=>row('desk',{later:1}))}</div><div class="menu">${m('split','拆小','new')}<hr><small>移到时段</small>${m('dot','随时')}${m('haze','上午')}${m('sun','下午')}${m('moon','晚上')}<hr>${m('cal','移到明天')}</div></div>`],
+  ['复盘','“拆小”的剪刀换成同一个图标，拆法不变。',`<div class="patch still" inert><div class="big">重新布置书桌</div><div class="pad">${pb('x','不做了',' style="color:#C43B40"')}${pb('sun','今天就做')}${pb('split','拆小')}${pb('right','排下周')}</div></div>`],
+  ['桌面小组件','只显示今天那一步，不会同时出现原任务。这里只示意内容，样式不变。',`<div class="patch still" inert><div class="wid">${ww('把手机相册导到电脑')}${ww('给阳台的花浇水')}${ww('整理季度报告')}</div></div>`]
+].map(li).join('');
 render(); mark(1);
 }
 </script>
