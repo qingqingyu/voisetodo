@@ -17,6 +17,8 @@ struct HomeMonthHeaderView: View {
     /// 点击月格事件条 → 打开 todo 详情。nil = 事件条不可点。
     /// 透传给 HomeMonthGridButton.onOpenTodo。
     var onOpenTodo: ((TodoItemData) -> Void)? = nil
+    /// 事件条长按菜单与拖动(2026-12)。透传给 HomeMonthGridButton.barActions。
+    var barActions: MonthGridBarActions? = nil
     /// 网格总预算高度(来自 GeometryReader)。0 = 不约束,用默认行高。
     var availableHeight: CGFloat = 0
 
@@ -138,7 +140,8 @@ struct HomeMonthHeaderView: View {
             onDropTodo: dropCallback,
             rowHeight: rowHeight,
             maxVisibleEvents: clampedBars,
-            onOpenTodo: onOpenTodo
+            onOpenTodo: onOpenTodo,
+            barActions: barActions
         )
     }
 }

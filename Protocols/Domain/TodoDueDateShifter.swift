@@ -47,4 +47,30 @@ enum TodoDueDateShifter {
             of: tomorrow
         ) ?? tomorrow  // DST fallback
     }
+
+    /// 把任务挪到指定自然日,保留原 dueDate 的钟点分量(2026-12,月历长按「移到今天 / 选日期」与拖动改日期)。
+    ///
+    /// 与 `nextDay` 的区别:目标日由调用方直接给出(真实今天 / 选中的日期 / 拖放落点),不做「基准日 + 1」。
+    ///
+    /// - Parameters:
+    ///   - day: 目标日,任意时刻均可,内部取其自然日 0 点。
+    ///   - originalDue: 任务原 dueDate,用于提取钟点;nil 时视为 00:00。
+    ///   - hasDueTime: true = 把原钟点拼到目标日;false = 目标日 00:00。
+    ///   - calendar: 日历(时区 / DST 由它决定)。
+    /// - Returns: 目标日上的新 dueDate。DST 跳变日原钟点不存在时回退到目标日 00:00(同 `nextDay`)。
+    static func onDay(
+        _ day: Date,
+        originalDue: Date?,
+        hasDueTime: Bool,
+        calendar: Calendar = .current
+    ) -> Date {
+        let target = calendar.startOfDay(for: day)
+        guard hasDueTime, let originalDue else { return target }
+        return calendar.date(
+            bySettingHour: calendar.component(.hour, from: originalDue),
+            minute: calendar.component(.minute, from: originalDue),
+            second: 0,
+            of: target
+        ) ?? target  // DST fallback
+    }
 }

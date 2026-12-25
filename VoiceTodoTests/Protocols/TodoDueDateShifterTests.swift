@@ -195,4 +195,60 @@ final class TodoDueDateShifterTests: XCTestCase {
         let expected = eastern.date(bySettingHour: 0, minute: 0, second: 0, of: day("2024-03-10"))!
         XCTAssertEqual(result, expected)
     }
+
+    // MARK: - onDay:挪到指定日(2026-12,月历长按「移到今天 / 选日期」与拖动改日期)
+
+    func testOnDay_hasDueTime_preservesHourAndMinuteOnTargetDay() {
+        // 22 号 17:00 的任务挪到 25 号 → 25 号 17:00
+        let result = TodoDueDateShifter.onDay(
+            day("2026-12-25"),
+            originalDue: date("2026-12-22 17:00"),
+            hasDueTime: true,
+            calendar: calendar
+        )
+        XCTAssertEqual(result, date("2026-12-25 17:00"))
+    }
+
+    func testOnDay_noDueTime_returnsTargetDayMidnight() {
+        let result = TodoDueDateShifter.onDay(
+            day("2026-12-25"),
+            originalDue: date("2026-12-22 17:00"),
+            hasDueTime: false,
+            calendar: calendar
+        )
+        XCTAssertEqual(result, day("2026-12-25"))
+    }
+
+    func testOnDay_originalDueNil_returnsTargetDayMidnight() {
+        // 「稍后」「待定日期」任务没有 dueDate,挪到某天 = 该日 00:00
+        let result = TodoDueDateShifter.onDay(
+            day("2026-12-25"),
+            originalDue: nil,
+            hasDueTime: true,
+            calendar: calendar
+        )
+        XCTAssertEqual(result, day("2026-12-25"))
+    }
+
+    func testOnDay_targetGivenAsNonMidnightMoment_usesItsNaturalDay() {
+        // 目标日传入任意时刻(如拖放落点、DatePicker 选中值)都取其自然日
+        let result = TodoDueDateShifter.onDay(
+            date("2027-01-01 23:59"),
+            originalDue: date("2026-12-22 09:15"),
+            hasDueTime: true,
+            calendar: calendar
+        )
+        XCTAssertEqual(result, date("2027-01-01 09:15"))
+    }
+
+    func testOnDay_movingBackwardsToEarlierDay_isAllowed() {
+        // 未来的任务也可以挪回今天(目标日早于原日期)
+        let result = TodoDueDateShifter.onDay(
+            day("2026-12-25"),
+            originalDue: date("2026-12-31 08:00"),
+            hasDueTime: true,
+            calendar: calendar
+        )
+        XCTAssertEqual(result, date("2026-12-25 08:00"))
+    }
 }

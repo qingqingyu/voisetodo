@@ -13,6 +13,11 @@ import SwiftUI
 /// - accessibilityLabel 朗读完整状态(视觉信息翻译成文字,含可见事件 title,数量由分配器决定)
 ///
 /// 数据来源:`dayState.occurrences` 已按天分组,`todo.category` 给配色。
+///
+/// 事件条快捷操作(2026-12,用户反馈「月历上想把没做完的任务挪到今天,只能点进详情改日期」):
+/// - 长按事件条弹菜单:移到今天 / 移到明天 / 选日期… / 标记完成(已完成的只给「取消完成」)
+/// - 按住事件条拖到另一天:落点格子走既有的 `onDropTodo`
+/// 两者都由 `barActions` 开启;nil 时事件条只能点开详情(与改动前一致)。
 struct HomeMonthGridButton: View {
     /// 提取为静态:避免 body 内每格每条事件都重建 Calendar.current(月视图 42 格 × N 事件/帧)。
     /// 用 .current 而非 gregorian 是为了尊重用户时区(小时标签应匹配本地时间)。
@@ -36,6 +41,10 @@ struct HomeMonthGridButton: View {
     /// 与 WarmTodoCard.contextMenu 同策略(WarmTodoCard.swift:334-336):
     /// 调用方不注入 callback 时不挂 Button,避免空 action 的 Button 吞掉整格 tap。
     var onOpenTodo: ((TodoItemData) -> Void)? = nil
+
+    /// 事件条长按菜单与拖动的回调。nil = 不挂菜单、事件条不可拖(仅当 onOpenTodo 也非 nil 时生效,
+    /// 因为菜单与拖动挂在事件条的 Button 上)。
+    var barActions: MonthGridBarActions? = nil
 
     @State private var isDropTargeted = false
 
@@ -85,6 +94,15 @@ struct HomeMonthGridButton: View {
                 ForEach(visible, id: \.id) { occurrence in
                     Button(String(format: String(localized: "a11y.day.open_todo"), occurrence.todo.title)) {
                         onOpenTodo(occurrence.todo)
+                    }
+                }
+            }
+            // 长按菜单挂在事件条上,被 children: .ignore 吞掉;「移到今天」是这次要解决的主操作,
+            // 给 VoiceOver 补一条等价动作(其余菜单项在详情页里都能做)。
+            if let barActions, !dayState.isToday {
+                ForEach(visible.filter(Self.canMove), id: \.id) { occurrence in
+                    Button(String(format: String(localized: "a11y.day.move_to_today"), occurrence.todo.title)) {
+                        barActions.moveToToday(occurrence.todo.id)
                     }
                 }
             }
@@ -194,9 +212,28 @@ struct HomeMonthGridButton: View {
             .buttonStyle(.plain)
             .contentShape(Rectangle().inset(by: 2))
             .accessibilityIdentifier("MonthGridBar_\(TodoOccurrenceData.dayKey(for: dayState.date, calendar: Self.calendar))_\(idx)")
+            .modifier(BarQuickActions(
+                occurrence: occurrence,
+                actions: barActions,
+                preview: { eventBar(occurrence) }
+            ))
         } else {
             eventBar(occurrence)
         }
+    }
+
+    /// 能否改日期(长按「移到…/选日期」、VoiceOver「移到今天」):未完成、非重复任务。
+    /// - 重复任务:dueDate 是整个系列的锚点,挪它等于挪整串,不是用户想要的「这一次挪到今天」。
+    /// - 已完成:挪日期没有意义,菜单只给「取消完成」。
+    /// 跨天事件可以挪:整段平移、跨度不变(由 HomeView 的写库函数保证)。
+    static func canMove(_ occurrence: TodoOccurrenceData) -> Bool {
+        !occurrence.isCompleted && !occurrence.isRecurring
+    }
+
+    /// 能否拖动:在 `canMove` 基础上只允许从跨天事件的**第一天**拖起——
+    /// 拖放落点表示「新的开始日」,从中间某天拖起时落点含义说不清。
+    static func canDrag(_ occurrence: TodoOccurrenceData) -> Bool {
+        canMove(occurrence) && occurrence.isSpanStart
     }
 
     /// 单条事件文字条:浅色分类背景 + 深色文字 + 可选时间前缀。
@@ -358,5 +395,150 @@ struct HomeMonthGridButton: View {
             result += String(localized: "a11y.day.separator") + String(format: String(localized: "a11y.day.overflow"), overflow)
         }
         return result
+    }
+}
+
+// MARK: - 事件条快捷操作(2026-12)
+
+/// 月历事件条快捷操作的回调集合。由 HomeView 注入,经 HomeMonthHeaderView 透传到每个格子。
+struct MonthGridBarActions {
+    /// 语义今天的自然日 0 点(HomeView.semanticToday)。菜单据此隐藏「挪到原来那天」的无效项。
+    let today: Date
+    let moveToToday: (UUID) -> Void
+    /// 移到**真实明天**(today + 1),不是「格子那天 + 1」:月历上没有「当前在看哪一天」的列表语境,
+    /// 长按任务条挪到明天,用户想的是日历上的明天。
+    let moveToTomorrow: (UUID) -> Void
+    /// 打开选日期面板(HomeView 弹 sheet,选完走与拖动相同的写库函数)。
+    let pickDate: (TodoItemData) -> Void
+    let toggleComplete: (TodoOccurrenceData) -> Void
+}
+
+/// 事件条的长按菜单 + 拖动。两者都按条件挂载,拆成 modifier 免得 eventBarRow 分支太深。
+///
+/// 长按菜单与 `.draggable` 挂在同一个视图上:按住不动 → 弹菜单;按住后移动 → 菜单收起、开始拖动。
+/// 与 UnscheduledDrawer 卡片同一套(UnscheduledDrawer.swift:231-246 注释)。
+/// 拖动开始后由系统的拖放会话接管触摸,不会再触发网格的上下收起 / 左右翻月手势(需真机确认手感)。
+private struct BarQuickActions<Preview: View>: ViewModifier {
+    let occurrence: TodoOccurrenceData
+    let actions: MonthGridBarActions?
+    @ViewBuilder let preview: () -> Preview
+
+    private static var calendar: Calendar { Calendar.current }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let actions {
+            if HomeMonthGridButton.canDrag(occurrence) {
+                content
+                    .contextMenu { menu(actions) }
+                    .draggable(occurrence.todo.id.uuidString) {
+                        // 拖动预览:事件条本身,宽度给到一列左右,避免按 maxWidth 撑开。
+                        preview()
+                            .frame(width: 72)
+                    }
+            } else {
+                content
+                    .contextMenu { menu(actions) }
+            }
+        } else {
+            content
+        }
+    }
+
+    /// 任务当前 dueDate 是否已在 `day` 那天。无日期(「稍后」「待定日期」注入到今天格的任务)= false,
+    /// 这类任务挪到今天 / 明天都是有效操作(给它定下日期)。
+    private func isDue(on day: Date) -> Bool {
+        guard let due = occurrence.todo.dueDate else { return false }
+        return Self.calendar.isDate(due, inSameDayAs: day)
+    }
+
+    @ViewBuilder
+    private func menu(_ actions: MonthGridBarActions) -> some View {
+        if occurrence.isCompleted {
+            Button {
+                actions.toggleComplete(occurrence)
+            } label: {
+                Label(String(localized: "card.menu.uncomplete"), systemImage: "arrow.uturn.backward.circle")
+            }
+        } else {
+            if HomeMonthGridButton.canMove(occurrence) {
+                let tomorrow = Self.calendar.date(byAdding: .day, value: 1, to: actions.today) ?? actions.today
+                if !isDue(on: actions.today) {
+                    Button {
+                        actions.moveToToday(occurrence.todo.id)
+                    } label: {
+                        Label(String(localized: "card.menu.move_to_today"), systemImage: "sun.max")
+                    }
+                }
+                if !isDue(on: tomorrow) {
+                    Button {
+                        actions.moveToTomorrow(occurrence.todo.id)
+                    } label: {
+                        Label(String(localized: "card.menu.move_to_tomorrow"), systemImage: "calendar.badge.plus")
+                    }
+                }
+                Button {
+                    actions.pickDate(occurrence.todo)
+                } label: {
+                    Label(String(localized: "card.menu.pick_date"), systemImage: "calendar")
+                }
+            }
+            Button {
+                actions.toggleComplete(occurrence)
+            } label: {
+                Label(String(localized: "card.menu.complete"), systemImage: "checkmark.circle")
+            }
+        }
+    }
+}
+
+// MARK: - 选日期面板(2026-12)
+
+/// 月历事件条长按「选日期…」弹出的面板。只选日期,钟点由调用方保留原值。
+/// 版式沿用 PendingDateTodoRow 的选日期 popover(标题 + graphical DatePicker + 完成),
+/// 改成 sheet 是因为月历格子太窄,popover 箭头会指向一条 24pt 的小条、在 iPhone 上也会退化成 sheet。
+/// 「完成」按钮不用品牌色:品牌色只留给今日圆和麦克风。
+/// 内容包在 ScrollView 里:大字号下超出 520pt 也能滚动看全,不截断。
+struct MonthGridDatePickerSheet: View {
+    let onPick: (Date) -> Void
+    @State private var pickedDate: Date
+
+    init(initialDate: Date, onPick: @escaping (Date) -> Void) {
+        self.onPick = onPick
+        _pickedDate = State(initialValue: initialDate)
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: WarmSpacing.sm) {
+                Text(String(localized: "home.popover.date_title"))
+                    .font(WarmFont.headline(14))
+                    .foregroundColor(WarmTheme.textPrimary)
+                DatePicker(
+                    String(localized: "home.popover.date_picker"),
+                    selection: $pickedDate,
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.graphical)
+                .accessibilityIdentifier("MonthGridDatePicker")
+
+                Button {
+                    onPick(Calendar.current.startOfDay(for: pickedDate))
+                } label: {
+                    Text(String(localized: "home.popover.done"))
+                        .font(WarmFont.headline(14))
+                        .foregroundColor(WarmTheme.background)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, WarmSpacing.xs)
+                        .background(
+                            RoundedRectangle(cornerRadius: WarmRadius.chip)
+                                .fill(WarmTheme.textPrimary)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("MonthGridDatePickerDone")
+            }
+            .padding(WarmSpacing.md)
+        }
     }
 }
