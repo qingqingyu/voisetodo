@@ -1823,6 +1823,13 @@ struct HomeView<Store: HomeTodoStore>: View {
         )
     }
 
+    /// 今日页过期汇总的数据(2026-12)。只在今日 tab 且选中日是今天时给;其余情况空数组 = 不显示横幅。
+    private var overdueTodosForList: [TodoItemData] {
+        let today = semanticToday
+        guard selectedBottomTab == .today, calendar.isDate(selectedDate, inSameDayAs: today) else { return [] }
+        return HomeCalendarState.overdueTodos(from: store.todos, today: today, calendar: calendar)
+    }
+
     /// `monthHomeView` 容器的 a11y identifier。只含一个 a11y 子元素的 `.contain` 容器会被 SwiftUI
     /// 并入该子元素,容器 identifier 盖掉子元素自己的(实测列表的 TodoList 被换成 MonthHomeView)。
     /// 今日 tab 下不渲染月网格,容器只有「列表」或「错误态视图」这一个 a11y 子元素,所以这两种
@@ -2004,7 +2011,10 @@ struct HomeView<Store: HomeTodoStore>: View {
                             onReorder: { ids in actions.reorderTodos(ids) },
                             reextractingTodoIDs: coordinator.reextractingTodoIDs,
                             pinnedTodoIDs: pinnedTodoIDs,
-                            pendingRevealIDs: Set(coordinator.pendingRevealTodoIDs)
+                            pendingRevealIDs: Set(coordinator.pendingRevealTodoIDs),
+                            overdueTodos: overdueTodosForList,
+                            onMoveToToday: { id in moveTodo(id, toDay: semanticToday, toast: .today) },
+                            onMoveAllToToday: { ids in moveTodosToToday(ids) }
                         )
                         .frame(height: listHeight)
                         .opacity(isCalendarList ? collapseProgress : 1)
@@ -3001,12 +3011,6 @@ struct HomeView<Store: HomeTodoStore>: View {
         }
         // 拖回原来那天(或选了原日期)= 什么都不做,不弹「已挪到」的误导提示。
         if let due = todo.dueDate, calendar.isDate(due, inSameDayAs: day) { return }
-        let newDueDate = TodoDueDateShifter.onDay(
-            day,
-            originalDue: todo.dueDate,
-            hasDueTime: todo.hasDueTime,
-            calendar: calendar
-        )
         let message: String
         switch toast {
         case .today:
@@ -3018,31 +3022,7 @@ struct HomeView<Store: HomeTodoStore>: View {
                              todo.title, TodoRelativeDateFormatter.format(calendar.startOfDay(for: day)))
         }
         do {
-            try coordinator.updateTodoDetail(
-                todoId,
-                update: TodoDetailUpdate(
-                    title: todo.title,
-                    detail: todo.detail,
-                    category: nil,
-                    priority: nil,
-                    dueDate: newDueDate,
-                    hasDueTime: todo.hasDueTime,
-                    timeBucket: todo.timeBucket,
-                    // 空字符串会被规范化为 nil，确保旧 hint（如"明天"）不与新 dueDate 矛盾。
-                    dueHint: "",
-                    // 保留原重复规则：TodoDetailUpdate 是完整替换语义，传 nil 会清除规则。
-                    // (月历菜单 / 拖动对重复任务不开放,见 HomeMonthGridButton.canMove;抽屉拖放沿用原语义。)
-                    recurrenceRule: todo.recurrenceRule,
-                    eventEndDate: todo.dueDate.flatMap { originalDue in
-                        TodoSpan.shiftedEnd(
-                            originalDue: originalDue,
-                            originalEnd: todo.eventEndDate,
-                            newDue: newDueDate,
-                            calendar: calendar
-                        )
-                    }
-                )
-            )
+            try coordinator.updateTodoDetail(todoId, update: rescheduleUpdate(for: todo, toDay: day))
             occurrenceRevision += 1
             coordinator.showToast(
                 message: message,
@@ -3054,6 +3034,71 @@ struct HomeView<Store: HomeTodoStore>: View {
             VoiceTodoLog.store.error("home.move_to_day.failed id=\(todoId.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
             coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
         }
+    }
+
+    /// 把 `todo` 挪到 `day` 的完整更新:保留钟点 / 时段 / 重复规则,跨天事件整体平移,清掉 dueHint。
+    private func rescheduleUpdate(for todo: TodoItemData, toDay day: Date) -> TodoDetailUpdate {
+        let newDueDate = TodoDueDateShifter.onDay(
+            day,
+            originalDue: todo.dueDate,
+            hasDueTime: todo.hasDueTime,
+            calendar: calendar
+        )
+        return TodoDetailUpdate(
+            title: todo.title,
+            detail: todo.detail,
+            category: nil,
+            priority: nil,
+            dueDate: newDueDate,
+            hasDueTime: todo.hasDueTime,
+            timeBucket: todo.timeBucket,
+            // 空字符串会被规范化为 nil，确保旧 hint（如"明天"）不与新 dueDate 矛盾。
+            dueHint: "",
+            // 保留原重复规则：TodoDetailUpdate 是完整替换语义，传 nil 会清除规则。
+            // (月历菜单 / 拖动 / 过期汇总都不处理重复任务;抽屉拖放沿用原语义。)
+            recurrenceRule: todo.recurrenceRule,
+            eventEndDate: todo.dueDate.flatMap { originalDue in
+                TodoSpan.shiftedEnd(
+                    originalDue: originalDue,
+                    originalEnd: todo.eventEndDate,
+                    newDue: newDueDate,
+                    calendar: calendar
+                )
+            }
+        )
+    }
+
+    /// 今日页过期横幅「全部挪到今天」(2026-12)。逐条写库,一个 toast 汇总,「撤销」一次全部恢复。
+    /// 个别失败不中断其余;只要有失败就只提示存储错误、不给撤销(成功的那些已经挪好,留在今天)。
+    private func moveTodosToToday(_ ids: [UUID]) {
+        let today = semanticToday
+        var moved: [TodoItemData] = []
+        var failed = false
+        for id in ids {
+            guard let todo = store.findTodo(by: id) else { continue }
+            do {
+                try coordinator.updateTodoDetail(id, update: rescheduleUpdate(for: todo, toDay: today))
+                moved.append(todo)
+            } catch {
+                failed = true
+                VoiceTodoLog.store.error("home.move_all_to_today.failed id=\(id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            }
+        }
+        guard !moved.isEmpty else {
+            if failed { coordinator.showToast(message: ErrorMessages.storageError, style: .warning) }
+            return
+        }
+        occurrenceRevision += 1
+        if failed {
+            coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+            return
+        }
+        coordinator.showToast(
+            message: String(format: String(localized: "home.overdue.moved_all"), moved.count),
+            style: .success,
+            actionTitle: String(localized: "common.undo"),
+            action: { moved.forEach { restoreSchedule(of: $0) } }
+        )
     }
 
     /// `moveTodo` 的「撤销」:把日期相关字段恢复成挪动前的快照。

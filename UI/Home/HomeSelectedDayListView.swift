@@ -49,6 +49,16 @@ struct HomeSelectedDayListView: View {
     /// 等 HomeView 在 ConfirmSheet `onDismiss` 后按 rank 依次放动画。否则动画会在
     /// sheet 背后播完,用户看到一堆静止的行。详见 docs/confirm-sheet-success-feedback-to-list-entrance.md。
     var pendingRevealIDs: Set<UUID> = []
+    /// 今日页「之前还有 N 件没做完」汇总(2026-12)。调用方只在今日 tab 传非空,
+    /// 口径见 `HomeCalendarState.overdueTodos`。空数组 = 不显示横幅。
+    var overdueTodos: [TodoItemData] = []
+    /// 过期清单单条「移到今天」。
+    var onMoveToToday: (UUID) -> Void = { _ in }
+    /// 横幅「全部挪到今天」。参数是横幅当时列出的全部 id。
+    var onMoveAllToToday: ([UUID]) -> Void = { _ in }
+
+    /// 过期横幅是否展开。默认收起:不打扰,想处理再点开。
+    @State private var isOverdueExpanded = false
 
     /// 列表的 a11y identifier。UI 测试按 `app.collectionViews["TodoList"]` 查——SwiftUI `List`
     /// 在 a11y 树里的元素类型是 CollectionView,`app.tables` 查不到。`HomeView.monthHomeView`
@@ -66,6 +76,11 @@ struct HomeSelectedDayListView: View {
 
     var body: some View {
         List {
+            // 过期汇总横幅(2026-12):排在今天的任务之前,收起时只占一行。
+            if !overdueTodos.isEmpty {
+                overdueSection
+            }
+
             // Today Section 无 header —— 顶部 headerView 的大标题已经标明当前是「Today」tab,
             // list 里再挂 "Today · N" 会与顶部标题重复(用户 2026-07-25 真机反馈)。
             // 其他 section(稍后 / 待定日期 / 没能识别 / 已完成)保留 daySectionHeader,
@@ -298,6 +313,131 @@ struct HomeSelectedDayListView: View {
                     showsHairline: !nextIsSubhead
                 )
             }
+        }
+    }
+
+    // MARK: - 过期汇总(2026-12)
+
+    /// 横幅 + 展开后的清单,同一张分组卡片。横幅是第一行,清单行接在下面。
+    @ViewBuilder
+    private var overdueSection: some View {
+        let rowCount = isOverdueExpanded ? overdueTodos.count + 1 : 1
+        Section {
+            overdueBanner
+                .groupedCardRow(GroupedRowPosition(index: 0, count: rowCount))
+            if isOverdueExpanded {
+                ForEach(Array(overdueTodos.enumerated()), id: \.element.id) { idx, todo in
+                    overdueRow(todo, idx: idx, position: GroupedRowPosition(index: idx + 1, count: rowCount))
+                }
+            }
+        }
+    }
+
+    /// 横幅:「之前还有 N 件没做完 ⌄」+「全部挪到今天」。
+    /// 一行放不下(大字号 / 长语言)时自动改成两行,文字不截断。
+    /// 配色不用品牌色(品牌色只留给今日圆和麦克风),也不用红:过期不是错误,不制造焦虑。
+    private var overdueBanner: some View {
+        let title = String(format: String(localized: "home.overdue.banner"), overdueTodos.count)
+        let toggle = Button {
+            withAnimation(WarmAnimation.springSmooth) { isOverdueExpanded.toggle() }
+        } label: {
+            HStack(spacing: WarmSpacing.xs) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .foregroundColor(WarmTheme.textSecondary)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(WarmFont.body(15))
+                    .foregroundColor(WarmTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(WarmTheme.textSecondary)
+                    .rotationEffect(.degrees(isOverdueExpanded ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityHint(isOverdueExpanded ? String(localized: "a11y.overdue.collapse") : String(localized: "a11y.overdue.expand"))
+        .accessibilityIdentifier("OverdueBanner")
+
+        let moveAll = Button {
+            HapticFeedback.light()
+            onMoveAllToToday(overdueTodos.map(\.id))
+        } label: {
+            Text(String(localized: "home.overdue.move_all"))
+                .font(WarmFont.caption(13))
+                .foregroundColor(WarmTheme.textPrimary)
+                .fixedSize()
+                .padding(.horizontal, WarmSpacing.sm)
+                .padding(.vertical, WarmSpacing.xxs)
+                .background(Capsule().stroke(WarmTheme.ink.opacity(0.35), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("OverdueMoveAll")
+
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: WarmSpacing.sm) {
+                toggle
+                Spacer(minLength: WarmSpacing.xs)
+                moveAll
+            }
+            VStack(alignment: .leading, spacing: WarmSpacing.xs) {
+                toggle
+                moveAll
+            }
+        }
+        .padding(.horizontal, WarmSpacing.md)
+        .padding(.vertical, WarmSpacing.sm)
+    }
+
+    /// 过期清单的一行:任务卡(点开详情 / 勾完成 / 长按菜单)+ 右侧「移到今天」。
+    /// 左滑也能「移到今天」(与 Reminders 的滑动操作习惯一致)。
+    private func overdueRow(_ todo: TodoItemData, idx: Int, position: GroupedRowPosition) -> some View {
+        HStack(spacing: WarmSpacing.xs) {
+            Button(action: { onOpenTodo(todo) }) {
+                WarmTodoCard(
+                    // 900 起:与今日分区的 TodoCell_N 错开,免得 UI 测试按序号找错行。
+                    index: 900 + idx,
+                    todo: todo,
+                    onToggle: { onToggleTodo(todo.id) },
+                    onMoveToToday: { onMoveToToday(todo.id) },
+                    onMoveToTomorrow: { onMoveToTomorrow(todo.id) },
+                    onMoveToLater: { onMoveToLater(todo.id) },
+                    showsCardBackground: false
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                HapticFeedback.light()
+                onMoveToToday(todo.id)
+            } label: {
+                Text(String(localized: "card.menu.move_to_today"))
+                    .font(WarmFont.caption(12))
+                    .foregroundColor(WarmTheme.textSecondary)
+                    .fixedSize()
+                    .padding(.horizontal, WarmSpacing.xs)
+                    .padding(.vertical, WarmSpacing.xxs)
+                    .background(Capsule().stroke(WarmTheme.ink.opacity(0.25), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .padding(.trailing, WarmSpacing.sm)
+            .accessibilityLabel(String(format: String(localized: "a11y.day.move_to_today"), todo.title))
+            .accessibilityIdentifier("OverdueMoveToToday_\(idx)")
+        }
+        .groupedCardRow(
+            position,
+            height: rowHeight(for: todo, showsTimeBucketMetadata: true, showsInlineTimePrefix: false)
+        )
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button {
+                onMoveToToday(todo.id)
+            } label: {
+                Label(String(localized: "card.menu.move_to_today"), systemImage: "sun.max")
+            }
+            .tint(WarmTheme.ink)
         }
     }
 

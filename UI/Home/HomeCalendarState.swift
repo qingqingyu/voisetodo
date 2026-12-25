@@ -190,6 +190,46 @@ struct HomeCalendarState {
         return !(todo.dueDate == nil && !hasTimeSignal(todo))
     }
 
+    /// 今日页「之前还有 N 件没做完」汇总的回溯天数(2026-12 用户拍板:最近 7 天)。
+    static let overdueLookbackDays = 7
+
+    /// 今日页过期汇总(2026-12 用户拍板):最近 `lookbackDays` 天里到期、还没做完的任务。
+    ///
+    /// 口径:
+    /// - 未完成、未放弃、已识别(parsed)、**非重复**——重复任务今天还会再出现,漏掉的那次不算
+    ///   (用户拍板「不算」)。
+    /// - dueDate 的自然日落在 [today − lookbackDays, today) 内。更早的不算(数字会很吓人)。
+    /// - 跨天事件的结束日还没过(≥ today)不算:它今天本来就在列表里。
+    /// - 按 dueDate 升序(最早过期的在上);同一时刻按 sortOrder、再按 id 保证稳定。
+    ///
+    /// 只读 `store.todos` 工作集即可:窗口化只裁掉「完成于窗口外」的已完成项,未完成项全在。
+    /// - Parameter today: 语义今天的自然日 0 点(HomeView.semanticToday)。
+    static func overdueTodos(
+        from todos: [TodoItemData],
+        today: Date,
+        lookbackDays: Int = overdueLookbackDays,
+        calendar: Calendar
+    ) -> [TodoItemData] {
+        let todayStart = calendar.startOfDay(for: today)
+        guard let windowStart = calendar.date(byAdding: .day, value: -lookbackDays, to: todayStart) else { return [] }
+        return todos
+            .filter { todo in
+                guard !todo.isCompleted, todo.abandonedAt == nil, todo.recurrenceRule == nil else { return false }
+                guard todo.extractionOutcome == .parsed, let due = todo.dueDate else { return false }
+                let dueDay = calendar.startOfDay(for: due)
+                guard dueDay >= windowStart, dueDay < todayStart else { return false }
+                if let end = todo.eventEndDate, calendar.startOfDay(for: end) >= todayStart { return false }
+                return true
+            }
+            .sorted { lhs, rhs in
+                let l = lhs.dueDate ?? .distantPast
+                let r = rhs.dueDate ?? .distantPast
+                if l != r { return l < r }
+                if lhs.sortOrder != rhs.sortOrder { return lhs.sortOrder < rhs.sortOrder }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
+    }
+
     /// 进度条口径的「稍后 / 待定日期」侧统计:这两组未完成条目计入顶部进度条的
     /// total / completed(2026-10-09 拍板:进度条 = 列表可见条目,任意选中日均计入;
     /// unparsed 不计入)。
