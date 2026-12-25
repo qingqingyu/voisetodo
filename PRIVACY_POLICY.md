@@ -1,7 +1,8 @@
 <!--
   Publication source for https://qingqingyu.github.io/voicetodo-privacy/ (GitHub Pages)
   Placeholders in [BRACKETS] resolved 2026-08-22 against the live page — see APPSTORE_REVIEW_KIT.md §0.
-  2026-11-04 线上页已同步本版(a6d6ccb):生效日期 2026-10-09 + AI 同意披露/不训练/泛称服务商。
+  2026-11-04 线上页同步(a6d6ccb):生效日期 2026-10-09 + AI 同意披露/不训练/泛称服务商。
+  2026-12-25 改版:补齐拆小、复盘笔记、复盘数字、个性化词汇;线上页(voicetodo-privacy)同日同步。
   Every factual claim below was verified against the code as of 2026-08-15
   (provider wording generalized 2026-10-09: policy no longer names specific
   AI vendors; actual providers live in AIProxy/wrangler.toml and may be
@@ -12,8 +13,12 @@
   - consent: transcript must not be sent before the user agrees to AI processing
     (AppGroupConfig.aiConsentGrantedKey gate, onboarding disclosure + runtime sheet + Siri gate)
   - result cache: KV, TTL 1h, key = one-way hash (AIProxy/src/extractionCache.js)
-  - todos/calendar: local only (SwiftData, EventKit), except the title of a to-do the user splits
-    (mode=split, TodoExtractorService.splitSteps; gated by the same AI consent)
+  - todos/calendar: local only (SwiftData, EventKit), except what the AI features below send
+  - other AI content (2026-12-25, all behind the same AI consent; none cached except extract):
+    mode=split    title or spoken replacement (TodoExtractorService.splitSteps)
+    mode=reflect  full review note (analyzeNoteTopics, on finishing a review)
+    mode=deep-read counts + focus category (ReviewFlowState.refreshDeepReadFacts)
+    extract hints up to 30 learned words + My Phrases (UserVocabulary, PersonalGlossary)
   - subscription: StoreKit 2 JWS verified server-side, {tier, productId, expiresAt} cached in KV
   - telemetry: hashed device ID + event data, D1, 90-day GC (TELEMETRY.md)
   - feedback: feedback-relay worker → internal notification + D1 archive
@@ -22,7 +27,7 @@
 
 # Privacy Policy
 
-**Effective date:** 2026-10-09
+**Effective date:** 2026-12-25
 
 This policy explains what data VoiceTodo ("the app") handles, where it goes, and how long it is kept. It applies to the VoiceTodo iOS app operated by an independent developer ("we", "us").
 
@@ -31,7 +36,7 @@ This policy explains what data VoiceTodo ("the app") handles, where it goes, and
 ## Summary
 
 - You do not need an account. We do not know who you are.
-- Your to-do list and calendar data stay on your device. The one exception: when you ask the app to split a to-do into smaller steps, the title of that to-do is sent for processing.
+- Your to-do list and calendar data are stored on your device. We never upload or back up your list. Some AI features send a small piece of text or a few counts, listed under "Other content sent for AI features".
 - We never store your audio.
 - To turn a spoken sentence into structured to-dos, the transcript **text** is sent to our server and to an AI provider. It is processed in real time and not archived.
 - We do not track you, we do not show ads, we do not sell or share your data, and we do not use your content to train models.
@@ -39,7 +44,7 @@ This policy explains what data VoiceTodo ("the app") handles, where it goes, and
 
 ## What VoiceTodo does
 
-VoiceTodo converts spoken input into structured to-dos (dates, recurrence, categories, reminders). Speech recognition is performed by Apple's Speech framework; turning the resulting text into structured to-dos is done by an AI model through our server. Everything else — your to-do list, widgets, calendar integration — runs locally on your device.
+VoiceTodo converts spoken input into structured to-dos (dates, recurrence, categories, reminders). Speech recognition is performed by Apple's Speech framework; turning the resulting text into structured to-dos is done by an AI model through our server. AI also helps when you split a to-do or do a review. Everything else — storing your to-do list, widgets, calendar integration — runs locally on your device.
 
 ## Data we handle
 
@@ -57,9 +62,20 @@ After speech recognition, the transcript (text) is sent over an encrypted connec
 - Under the commercial API terms of the AI providers we use, content submitted via their APIs is not used to train their models.
 - To avoid redundant AI calls when the same sentence is processed twice (for example, a retry after a network failure), the **structured result** may be cached on our server for up to **1 hour**. The cache is stored under a one-way hash of the request and is not linked to your identity.
 
+### Other content sent for AI features
+
+These features also send content to our server, which forwards it to the AI provider. The same rules as for transcripts apply: nothing is sent until you agree to AI processing, it is processed in real time, and we do not log or archive it.
+
+- **Splitting a to-do:** When you use "Split", the app sends the title of that one to-do, or what you say in its place, so the AI can suggest smaller steps.
+- **Review notes:** If you write or dictate a note in a review, the text of the note is sent when you finish the review, so the AI can pick out what you want to change and the app can compare it next time. The note itself is stored on your device.
+- **Review figures:** During a review, the app sends a few counts (for example, how many to-dos you added, finished and still have open) and the name of one category, such as "work", so the AI can write a short observation. No to-do titles or notes are included.
+- **Recognition hints:** Together with a transcript, the app may send up to 30 common words it learned on your device from your earlier to-dos, and the phrases you saved in "My Phrases". To stop this, turn off "Personalized recognition" in the app's settings and delete your saved phrases.
+
+Results of splitting and reviews are never cached on our server.
+
 ### Your to-dos and calendar
 
-Your to-do content is stored locally on your device (SwiftData, shared with the widget through the iOS App Group). We do not upload or back up your to-do list. The only time to-do content leaves your device is when you use the "Split" feature: the title of that one to-do is sent, in the same way and under the same terms as a transcript (see above), so the AI can suggest smaller steps. This also requires your agreement to AI processing. Calendar access, if you enable it, is performed locally through Apple's EventKit. Deleting the app deletes your to-dos.
+Your to-do content is stored locally on your device (SwiftData, shared with the widget through the iOS App Group). We do not upload or back up your to-do list. The only to-do content that leaves your device is what you say to the app and the content listed in the section above. Calendar access, if you enable it, is performed locally through Apple's EventKit. Deleting the app deletes your to-dos.
 
 ### Anonymous diagnostics
 
@@ -92,7 +108,7 @@ A hashed device identifier is also used to enforce the daily free-tier limit and
 - No tracking or profiling across apps or websites
 - No advertising, no analytics SDKs from third parties
 - No selling or sharing of your data
-- No use of your transcripts or to-dos to train AI models
+- No use of your transcripts, notes or to-dos to train AI models
 - No storage of audio
 
 ## Retention summary
@@ -100,19 +116,19 @@ A hashed device identifier is also used to enforce the daily free-tier limit and
 | Data | Where | Kept for |
 |------|-------|----------|
 | Audio | Apple Speech framework only | Never stored by us |
-| Transcript text | Our server / AI provider | Processed in real time, not archived |
-| To-do title, only when you use "Split" | Our server / AI provider | Processed in real time, not archived |
+| Transcript text and recognition hints | Our server / AI provider | Processed in real time, not archived |
+| To-do you choose to split, review notes, review figures | Our server / AI provider | Processed in real time, not archived |
 | Structured result cache | Our server (Cloudflare KV) | ≤ 1 hour |
 | Diagnostics (anonymous) | Our server (database) | 90 days |
 | Feedback (if you send it) | Our server | Until you ask us to delete it |
 | Subscription status + hashed device ID | Our server (cache) | Duration of the subscription |
-| To-dos, settings, calendar data | Your device only | Until you delete the app |
+| To-dos, review notes, settings, calendar data | Your device (only the content listed above is sent) | Until you delete the app |
 
 ## Third parties
 
 - **Apple** — speech recognition, App Store distribution, in-app purchase processing
 - **Cloudflare** — hosts our server infrastructure
-- **Third-party AI providers** — receive the transcript text to structure it into to-dos, and the title of a to-do you choose to split. We may switch providers as we adjust the service; the terms in this policy apply regardless of which provider is used.
+- **Third-party AI providers** — receive the content described above (transcripts with recognition hints, the to-do you choose to split, review notes and review figures) to provide these features. We may switch providers as we adjust the service; the terms in this policy apply regardless of which provider is used.
 
 Each processes data under its own privacy policy. We only send them what is needed to perform the function described above.
 
