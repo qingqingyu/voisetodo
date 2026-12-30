@@ -1,6 +1,5 @@
 import AppIntents
 import SwiftData
-import WidgetKit
 
 /// Siri App Intent:删除指定待办。
 ///
@@ -89,8 +88,8 @@ struct DeleteTodoIntent: AppIntent {
             return .result(dialog: "siri.delete.failed")
         }
 
-        AppGroupConfig.markExternalDataChanged()
-        WidgetCenter.shared.reloadAllTimelines()
+        // 通知主 App + 刷新 Widget + 从聚焦索引移除 + 刷新 Siri 短语参数。
+        await IntentTodoWriter.didWrite(deletedTodoIDs: [todoID], context: context)
         // 撤销该待办已排提醒:同 Toggle/Complete 的洞——intent 写库不走活着的
         // TodoStore,$todos 不发布,主 App 不回前台就不会对账,已删待办的提醒
         // 会照响到原定时刻。这里在 intent 进程内就地撤销(只删不排)。

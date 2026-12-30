@@ -374,6 +374,8 @@ enum SaveSource: String {
     case confirm = "confirm"
     case siriAdd = "siri_add"
     case widgetToggle = "widget_toggle"
+    /// 快捷指令 / Apple Intelligence 经 `CreateTodoIntent` 按结构化字段新建(不经 AI)。
+    case intentCreate = "intent_create"
 }
 
 /// Paywall 曝光来源。四个自动/手动入口各记一枚，收口在

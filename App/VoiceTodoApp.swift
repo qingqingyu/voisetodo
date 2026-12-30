@@ -18,12 +18,15 @@ struct VoiceTodoApp: App {
     @StateObject private var entitlementManager: EntitlementManager
     @StateObject private var quotaUsage: QuotaUsage
     @StateObject private var notificationSync: TodoNotificationSync
+    @StateObject private var systemIndexSync: TodoSystemIndexSync
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
     @State private var showOnboarding = false
 
     /// Action Button / 快捷指令投递的「开始录音」请求。
     /// intent 的 perform 在 App 进程里跑但够不到 @StateObject，故经单例中转。
     @ObservedObject private var actionButtonSignal = ActionButtonLaunchSignal.shared
+    /// 「打开待办」intent(聚焦搜索点击 / Siri / 快捷指令)投递的导航请求,同理经单例中转。
+    @ObservedObject private var navigationSignal = IntentNavigationSignal.shared
     // MARK: - Environment
 
     @Environment(\.scenePhase) private var scenePhase
@@ -256,6 +259,18 @@ struct VoiceTodoApp: App {
         }
         _notificationSync = StateObject(wrappedValue: TodoNotificationSync(store: store, scheduler: notificationScheduler))
 
+        // 聚焦索引 + Siri 短语参数(「完成 ${todo}」的取值)同步。UI 测试用 no-op,不碰系统索引。
+        let todoIndexer: TodoEntityIndexing
+        if uiTestOptions.isUITesting {
+            todoIndexer = NoopTodoIndexer()
+        } else {
+            todoIndexer = SpotlightTodoIndexer()
+        }
+        TodoSystemIndex.indexer = todoIndexer
+        // 在 autoclosure 外构造:保证启动即订阅(body 里不读这个对象)。
+        let systemIndexSync = TodoSystemIndexSync(store: store, indexer: todoIndexer)
+        _systemIndexSync = StateObject(wrappedValue: systemIndexSync)
+
         // BGTask 必须在 App 启动早期同步注册（before scene starts）
         TelemetryUploader.shared.registerBackgroundTask()
         TelemetryUploader.shared.scheduleNextRun()
@@ -321,6 +336,10 @@ struct VoiceTodoApp: App {
                 .onChange(of: actionButtonSignal.recordingRequestToken) { _, _ in
                     consumePendingRecordingRequest()
                 }
+                // ✅ OpenTodoIntent 投递的「打开某条待办」请求(冷启动同样由 onAppear 补消费)。
+                .onChange(of: navigationSignal.requestToken) { _, _ in
+                    consumePendingNavigation()
+                }
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingView(
                         permissionManager: permissionManager,
@@ -385,6 +404,8 @@ struct VoiceTodoApp: App {
         Task { await ReviewNotificationScheduler.scheduleWeekly() }
         // 冷启动：StartRecordingIntent.perform 可能已在视图就绪前跑完，这里补消费。
         consumePendingRecordingRequest()
+        // 同理:OpenTodoIntent.perform 可能早于视图就绪。
+        consumePendingNavigation()
     }
 
     /// 消费 Action Button 投递的录音请求。
@@ -392,6 +413,18 @@ struct VoiceTodoApp: App {
     private func consumePendingRecordingRequest() {
         guard actionButtonSignal.consumePendingRecordingRequest() else { return }
         handleActionButtonLaunch()
+    }
+
+    /// 消费「打开待办」请求:交给与通知点击 / `voicetodo://todo/<id>` 深链相同的入口
+    /// (`coordinator.deepLinkTodoId`,HomeView 负责查库并打开详情)。
+    private func consumePendingNavigation() {
+        guard let todoID = navigationSignal.consumePendingTodoID() else { return }
+        guard startupStorageError == nil else {
+            VoiceTodoLog.app.warning("app.intent_open.ignored reason=startup_storage_error")
+            return
+        }
+        VoiceTodoLog.app.info("app.intent_open.todo todoID=\(todoID.uuidString, privacy: .public)")
+        coordinator.deepLinkTodoId = todoID
     }
 
     /// 处理场景状态变化

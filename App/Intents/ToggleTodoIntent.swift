@@ -6,6 +6,9 @@ import WidgetKit
 /// 运行在 Widget Extension 进程中，独立访问 App Group SwiftData
 struct ToggleTodoIntent: AppIntent {
     static var title: LocalizedStringResource = "Toggle Todo"
+    /// Widget 内部专用(参数是裸 UUID 字符串),不在快捷指令 App 里列出。
+    /// 面向用户的等价动作是 `CompleteTodoIntent` / `ReopenTodoIntent`。
+    static var isDiscoverable: Bool = false
 
     @Parameter(title: "Todo ID")
     var todoId: String
@@ -97,10 +100,11 @@ struct ToggleTodoMutationError: Error {
 }
 
 enum ToggleTodoMutation {
-    /// 操作意图。Widget 复用此 mutation 时传 `.toggle`;Siri 的 CompleteTodoIntent 传 `.complete`。
+    /// 操作意图。Widget 复用此 mutation 时传 `.toggle`;Siri 的 CompleteTodoIntent 传 `.complete`,
+    /// ReopenTodoIntent 传 `.uncomplete`。
     /// - `.toggle`: 幂等翻转(原 Widget 行为,保持兼容)
     /// - `.complete`: 幂等置完成(已完成的重复任务 occurrence 不重复写、不覆盖 `completedAt`)
-    /// - `.uncomplete`: 幂等置未完成(保留扩展能力,当前未在 Siri 暴露)
+    /// - `.uncomplete`: 幂等置未完成
     enum Direction {
         case toggle
         case complete
@@ -132,7 +136,10 @@ enum ToggleTodoMutation {
         }
 
         if let recurrenceRule = item.recurrenceRule {
-            let day = calendar.startOfDay(for: today)
+            // 「今天」按用户日(DayClock)取,与 Widget 读完成记录的 WidgetTodoFilter、App 内今日视图同口径。
+            // 此前用自然日:用户把一天起点设成非 0 点时,凌晨在 Widget / Siri 打勾会记到下一天那一次,
+            // Widget 上看起来没勾上。
+            let day = calendar.startOfDay(for: DayClock.startOfUserDay(for: today, calendar: calendar))
             guard recurrenceRule.occurs(on: day, startDate: item.dueDate ?? item.createdAt, calendar: calendar) else {
                 return .nonOccurringToday
             }

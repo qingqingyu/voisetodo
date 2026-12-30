@@ -362,6 +362,62 @@ final class WidgetTodoFilterTests: XCTestCase {
         XCTAssertTrue(try context.fetch(descriptor).isEmpty)
     }
 
+    /// 一天起点设在 3 点时,凌晨 1:30 在 Widget 打勾要记到用户日(前一天)那一次,
+    /// Widget 读回来才显示为已完成。此前写的是自然日(下一天),打了勾看起来没反应。
+    func testToggleTodoMutationRecordsUserDayOccurrenceBeforeDayStartHour() throws {
+        let savedStartHour = DayClock.appGroupDefaults.object(forKey: DayClock.startHourKey)
+        defer {
+            if let savedStartHour {
+                DayClock.appGroupDefaults.set(savedStartHour, forKey: DayClock.startHourKey)
+            } else {
+                DayClock.appGroupDefaults.removeObject(forKey: DayClock.startHourKey)
+            }
+        }
+        DayClock.setStartHour(3)
+
+        let calendar = Calendar(identifier: .gregorian)
+        let seriesStart = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 1)))
+        let lateNight = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 22, hour: 1, minute: 30)))
+        let userDay = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 21)))
+        let container = try makeInMemoryContainer()
+        let context = container.mainContext
+        let todo = TodoItem(
+            title: "规律任务",
+            dueDate: seriesStart,
+            recurrenceRule: RecurrenceRule(frequency: .daily),
+            createdAt: seriesStart
+        )
+        context.insert(todo)
+        try context.save()
+
+        let result = try ToggleTodoMutation.apply(
+            todoID: todo.id,
+            context: context,
+            today: lateNight,
+            calendar: calendar,
+            completedAt: lateNight
+        )
+
+        XCTAssertEqual(result, .toggled(recurrence: true, isCompleted: true))
+        let completions = try context.fetch(FetchDescriptor<TodoOccurrenceCompletion>())
+        XCTAssertEqual(
+            completions.map(\.occurrenceKey),
+            [TodoOccurrenceCompletion.key(todoId: todo.id, occurrenceDate: userDay, calendar: calendar)]
+        )
+
+        let visible = WidgetTodoFilter.visibleTodos(
+            from: [todo.toData()],
+            completionKeys: Set(completions.map(\.occurrenceKey)),
+            today: lateNight,
+            limit: 5,
+            calendar: calendar,
+            recentCompletionCutoff: lateNight.addingTimeInterval(-60),
+            completionDatesByKey: Dictionary(uniqueKeysWithValues: completions.map { ($0.occurrenceKey, $0.completedAt) })
+        )
+        XCTAssertEqual(visible.map(\.id), [todo.id])
+        XCTAssertEqual(visible.map(\.isCompleted), [true])
+    }
+
     func testToggleTodoMutationIgnoresRecurringTodoThatDoesNotOccurToday() throws {
         let calendar = Calendar(identifier: .gregorian)
         let today = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 21)))

@@ -718,6 +718,12 @@ struct HomeView<Store: HomeTodoStore>: View {
             evaluateFirstTrialHintTrigger()
             // 复盘置顶浮顶:首次挂载读一次快照(阶段 3)。
             reloadPinnedTodoIDs()
+            // 冷启动深链:通知点击 / 「打开待办」intent 可能在 HomeView 挂载前就写好了
+            // deepLinkTodoId,而 onChange 不会对初始值触发——这里补消费一次。
+            if let pendingTodoID = coordinator.deepLinkTodoId {
+                deepLinkTask?.cancel()
+                deepLinkTask = actions.navigateToDeepLinkedTodo(id: pendingTodoID)
+            }
         }
         // 完成正反馈(分级制,docs/todo-completion-feedback.md):
         // 爆花层用排花时冻结的 checkbox 锚点定位原点(锚点不挂行内——List 行会裁掉粒子,复核 A;
