@@ -15,7 +15,8 @@ struct AddTodoIntent: AppIntent {
         Summary("siri.summary \(\.$transcript)")
     }
 
-    func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
+    /// 输出值:本次落库的待办(兜底路径为原文那一条;失败为空数组),快捷指令 / Apple Intelligence 可以接着用。
+    func perform() async throws -> some IntentResult & ReturnsValue<[TodoEntity]> & ProvidesDialog & ShowsSnippetView {
         let intentID = VoiceTodoLog.makeID("add-intent")
         let startedAt = Date()
         let trimmed = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -23,6 +24,7 @@ struct AddTodoIntent: AppIntent {
         guard !trimmed.isEmpty else {
             VoiceTodoLog.intent.info("intent.add.empty id=\(intentID, privacy: .public)")
             return .result(
+                value: [TodoEntity](),
                 dialog: "siri.result.empty",
                 view: AddTodoIntentView(todos: [], fallbackError: nil)
             )
@@ -36,6 +38,7 @@ struct AddTodoIntent: AppIntent {
         // ——与离线/额度耗尽兜底同一条「原文先存、后续升级」链路。
         guard AppGroupConfig.aiConsentGranted() else {
             VoiceTodoLog.intent.info("intent.add.ai_consent_missing id=\(intentID, privacy: .public)")
+            var savedEntities: [TodoEntity] = []
             do {
                 let container = try AppGroupModelContainerProvider.writable()
                 let context = ModelContext(container)
@@ -50,15 +53,19 @@ struct AddTodoIntent: AppIntent {
                 // (原文未解析,不是 todoSaved 的 parsed 语义,但「siri 说的话落了库」
                 // 这一事件与 fallbackError 路径一致,漏记会让 siriAdd 来源少算)。
                 Telemetry.record(.todoSaved(source: .siriAdd, count: 1))
+                await TodoSystemIndex.todosDidChange(ids: [item.id], deletedIDs: [], context: context)
+                savedEntities = TodoEntityFactory.entities(from: [item], context: context)
             } catch {
                 VoiceTodoLog.intent.error("intent.add.ai_consent_save_failed id=\(intentID, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
                 Telemetry.record(.intentFailed(operation: "add", stage: "container"))
                 return .result(
+                    value: [TodoEntity](),
                     dialog: "siri.result.save_failed",
                     view: AddTodoIntentView(todos: [], fallbackError: nil)
                 )
             }
             return .result(
+                value: savedEntities,
                 dialog: "siri.result.consent_required",
                 view: AddTodoIntentView(todos: [], fallbackError: nil)
             )
@@ -104,6 +111,7 @@ struct AddTodoIntent: AppIntent {
                 VoiceTodoLog.intent.warning("intent.add.fallback id=\(intentID, privacy: .public) reason=\(String(describing: error), privacy: .public) todoCount=\(extractedTodos.count)")
             default:
                 return .result(
+                    value: [TodoEntity](),
                     dialog: "siri.result.extract_failed",
                     view: AddTodoIntentView(todos: [], fallbackError: nil)
                 )
@@ -111,6 +119,7 @@ struct AddTodoIntent: AppIntent {
         } catch {
             VoiceTodoLog.intent.error("intent.add.extract_failed id=\(intentID, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
             return .result(
+                value: [TodoEntity](),
                 dialog: "siri.result.extract_failed",
                 view: AddTodoIntentView(todos: [], fallbackError: nil)
             )
@@ -124,6 +133,7 @@ struct AddTodoIntent: AppIntent {
         guard !extractedTodos.isEmpty else {
             VoiceTodoLog.intent.info("intent.add.no_todos id=\(intentID, privacy: .public) durationMS=\(VoiceTodoLog.durationMS(since: startedAt))")
             return .result(
+                value: [TodoEntity](),
                 dialog: "siri.result.empty",
                 view: AddTodoIntentView(todos: [], fallbackError: nil)
             )
@@ -137,6 +147,7 @@ struct AddTodoIntent: AppIntent {
             VoiceTodoLog.intent.error("intent.add.container_failed id=\(intentID, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
             Telemetry.record(.intentFailed(operation: "add", stage: "container"))
             return .result(
+                value: [TodoEntity](),
                 dialog: "siri.result.save_failed",
                 view: AddTodoIntentView(todos: extractedTodos, fallbackError: fallbackError, fallbackMessage: fallbackMessage)
             )
@@ -148,11 +159,13 @@ struct AddTodoIntent: AppIntent {
         } catch {
             VoiceTodoLog.intent.error("intent.add.fetch_min_sort_order.blocked_save id=\(intentID, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
             return .result(
+                value: [TodoEntity](),
                 dialog: "siri.result.save_failed",
                 view: AddTodoIntentView(todos: extractedTodos, fallbackError: fallbackError, fallbackMessage: fallbackMessage)
             )
         }
         var baseSortOrder = minSortOrder - 1
+        var insertedItems: [TodoItem] = []
 
         if fallbackError != nil {
             // 兜底路径（额度耗尽 / 网络 / 限流 / 服务不可用）：存原文而不是当成解析结果。
@@ -167,12 +180,14 @@ struct AddTodoIntent: AppIntent {
             item.localeIdentifier = inputLocale.identifier
             item.sortOrder = baseSortOrder
             context.insert(item)
+            insertedItems.append(item)
         } else {
             for extracted in extractedTodos {
                 let item = TodoItem.from(extracted, rawTranscript: trimmed)
                 item.sortOrder = baseSortOrder
                 baseSortOrder -= 1
                 context.insert(item)
+                insertedItems.append(item)
             }
         }
 
@@ -182,6 +197,8 @@ struct AddTodoIntent: AppIntent {
             WidgetCenter.shared.reloadAllTimelines()
             VoiceTodoLog.intent.info("intent.add.save_success id=\(intentID, privacy: .public) todoCount=\(extractedTodos.count) durationMS=\(VoiceTodoLog.durationMS(since: startedAt))")
             Telemetry.record(.todoSaved(source: .siriAdd, count: extractedTodos.count))
+            // 聚焦索引 + Siri 短语参数(「完成 [新待办]」立刻可用),同样不能等主 App 回前台。
+            await TodoSystemIndex.todosDidChange(ids: insertedItems.map(\.id), deletedIDs: [], context: context)
             // 落库后就地排提醒:intent 写库走自己的 ModelContext,活着的 TodoStore 的
             // $todos 不发布 → 主 App 的 TodoNotificationSync 感知不到。用户对 Siri 说
             // "明天 9 点提醒我 X",不开 App 的话提醒永远不会排——这里按最新落库状态
@@ -201,6 +218,7 @@ struct AddTodoIntent: AppIntent {
             VoiceTodoLog.intent.error("intent.add.save_failed id=\(intentID, privacy: .public) todoCount=\(extractedTodos.count) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
             Telemetry.record(.intentFailed(operation: "add", stage: "save"))
             return .result(
+                value: [TodoEntity](),
                 dialog: "siri.result.save_failed",
                 view: AddTodoIntentView(todos: extractedTodos, fallbackError: fallbackError, fallbackMessage: fallbackMessage)
             )
@@ -243,6 +261,7 @@ struct AddTodoIntent: AppIntent {
         }
 
         return .result(
+            value: TodoEntityFactory.entities(from: insertedItems, context: context),
             dialog: dialog,
             view: AddTodoIntentView(todos: extractedTodos, fallbackError: fallbackError, fallbackMessage: fallbackMessage)
         )

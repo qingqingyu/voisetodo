@@ -65,6 +65,38 @@
         }
       }
     },
+    "What's on today in ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "new",
+            "values": [
+              "What's on today in ${applicationName}",
+              "Show today's todos in ${applicationName}"
+            ]
+          }
+        },
+        "ja": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}で今日のタスク",
+              "${applicationName}の今日の予定"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} 今天有什么待办",
+              "用 ${applicationName} 看今天的待办"
+            ]
+          }
+        }
+      }
+    },
     "Complete ${todo} in ${applicationName}": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -92,6 +124,38 @@
             "values": [
               "在 ${applicationName} 完成 ${todo}",
               "用 ${applicationName} 标记 ${todo} 已完成"
+            ]
+          }
+        }
+      }
+    },
+    "Open ${target} in ${applicationName}": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "new",
+            "values": [
+              "Open ${target} in ${applicationName}",
+              "View ${target} in ${applicationName}"
+            ]
+          }
+        },
+        "ja": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}で${target}を開く",
+              "${applicationName}で${target}の詳細を開く"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在 ${applicationName} 打开 ${target}",
+              "用 ${applicationName} 打开 ${target}"
             ]
           }
         }

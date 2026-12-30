@@ -37,7 +37,7 @@ BGProcessingTask                          ↓
 | `recording_started` | 录音开始 | `source: button / action_button`(枚举里的 `manual_input` **已定义、从未发送**——键盘路径不记本事件,键盘的可观测信号是 `extract_outcome(path='keyboard')`;2026-11-26 标注,防规格再照抄枚举) |
 | `recording_outcome` | 录音结束 | `outcome: success / interrupted / silence_timeout / watchdog_expired`, `durationMS: Int`, `transcript: textSummary`, `extractID`（本次录音会话的提取关联 ID，与 `extract_outcome` / 代理 `X-Extract-ID` 同源；未能取得时不带） |
 | `extract_outcome` | AI 抽取结束 | `outcome: success / failed / offline_fallback / cancelled`, `todosCount`, `durationMS`, `attempts`, `path`（`live_voice` / `pending_recovery` / `siri` / `keyboard` / `reextract` / `main`）, `speechToRequestMS` / `speechToFirstTodoMS` / `speechToDoneMS`（「说完话→出清单」分段耗时，毫秒；**仅 live_voice 路径携带**，缺失即不带——补解析/Siri/键盘的等待时长不进该统计） |
-| `todo_saved` | Todo 保存 | `source: confirm / siri_add`, `count`(枚举里的 `widget_toggle` **已定义、从未发送**——Widget 无添加入口;即便将来发送,「切换完成状态」也不算捕捉,不进 R1/R4 口径。另:App 内离线原文保存不发本事件,覆盖面见 docs/behavior-funnel-and-p0-activation.md §4.5;2026-11-26 标注) |
+| `todo_saved` | Todo 保存 | `source: confirm / siri_add / intent_create`, `count`(枚举里的 `widget_toggle` **已定义、从未发送**——Widget 无添加入口;即便将来发送,「切换完成状态」也不算捕捉,不进 R1/R4 口径。另:App 内离线原文保存不发本事件,覆盖面见 docs/behavior-funnel-and-p0-activation.md §4.5;2026-11-26 标注。`intent_create` = 快捷指令 / Apple Intelligence 经 `CreateTodoIntent` 按结构化字段新建、不经 AI,是真实捕捉,按事件名统计的 R1/R4 会把它算进去;只看语音捕捉时按 `source` 排除,见 docs/app-intents.md;2026-12-30 新增) |
 | `first_voice_trial` | 首次语音试用引导进度 | `stage: armed / hint_shown / dismissed / completed` |
 | `paywall_shown` | paywall 曝光 | `source: first_wow / recording_count / quota_exhausted / manual` |
 | `onboarding_step` | onboarding 进入某步(含首步) | `step: welcome / demo / voicePermissions / speechLanguage / actionButton / completion`(actionButton 仅支持的机型出现;用户点「后退」再前进会重复记同一 step,分析按 step 去重) |
@@ -80,7 +80,7 @@ BGProcessingTask                          ↓
 | `recording_failed` | 录音失败 | `reason: case 名`, `errorCode: nil` |
 | `extract_failed` | AI 抽取失败 | `reason: case 名`, `attempt` |
 | `widget_load_failed` | Widget 读取失败 | `reason: case 名` |
-| `intent_failed` | AppIntent 失败 | `operation: add / toggle`, `stage: container / fetch_todo / fetch_completion / save / unknown` |
+| `intent_failed` | AppIntent 失败 | `operation: add / toggle / complete / reopen / delete / create / query / today`, `stage: container / fetch / fetch_todo / fetch_completion / save / unknown`(2026-12-30 按代码补全:complete / delete / query 早已在发,此前表里漏列;reopen / create / today 为新增) |
 | `extractor_circuit_changed` | 客户端熔断器状态迁移 | `state: opened / closed / reset`, `reason` |
 | `mx_diagnostics` | MetricKit 崩溃/卡顿诊断交付(每日聚合,下次启动送达,仅真机) | `crashes`, `hangs`, `diskWrites`, `cpuExceptions`(计数,不含堆栈) |
 

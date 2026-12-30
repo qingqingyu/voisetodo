@@ -123,11 +123,13 @@ final class TelemetryTests: XCTestCase {
     }
 
     func testTodoSavedParams() {
-        for source in [SaveSource.confirm, .siriAdd, .widgetToggle] {
+        for source in [SaveSource.confirm, .siriAdd, .widgetToggle, .intentCreate] {
             let params = TelemetryEvent.todoSaved(source: source, count: 5).params
             XCTAssertEqual(params["source"], source.rawValue)
             XCTAssertEqual(params["count"], "5")
         }
+        // 上报值是看板按 source 拆分的口径,改名要同步 TELEMETRY.md。
+        XCTAssertEqual(SaveSource.intentCreate.rawValue, "intent_create")
     }
 
     func testRecordingFailedParamsWithAndWithoutErrorCode() {

@@ -13,6 +13,11 @@ import AppIntents
 /// - `\(\.$paramName)` → 必须**仅用于 AppEntity / AppEnum 参数**(Apple 平台限制)
 ///   String 参数不能放进 phrase(参见下方 AddTodoIntent 的 transcript 注释)
 /// - 有默认值的参数(如 QueryTodosIntent.status)可不写进 phrase —— Siri 用默认值调用
+/// - 带 `${todo}` / `${target}` 的短语,取值来自 `TodoEntityQuery.suggestedEntities()`;
+///   待办变化后由 `TodoSystemIndex.refreshShortcutParameters()` 通知系统重新拉取。
+///
+/// 一个 App 最多 10 个 AppShortcut。没注册短语的 intent(CreateTodoIntent / ReopenTodoIntent)
+/// 仍会出现在快捷指令 App 里,对系统同样可见。
 struct VoiceTodoShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         // 开始录音 —— 无参数 + openAppWhenRun,专供 Action Button / 锁屏 / 控制中心。
@@ -42,6 +47,17 @@ struct VoiceTodoShortcuts: AppShortcutsProvider {
             systemImageName: "checklist"
         )
 
+        // 今天有什么 —— 零参数,最常见的一句问法(今天到期 + 今天的重复任务 + 已逾期)。
+        AppShortcut(
+            intent: GetTodayTodosIntent(),
+            phrases: [
+                "What's on today in \(.applicationName)",
+                "Show today's todos in \(.applicationName)"
+            ],
+            shortTitle: "siri.shortcut.today.title",
+            systemImageName: "sun.max"
+        )
+
         // 完成待办 —— `$todo` 是 TodoEntity,Siri 会通过自然语言解析("完成 [买菜]")。
         AppShortcut(
             intent: CompleteTodoIntent(),
@@ -51,6 +67,18 @@ struct VoiceTodoShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "siri.shortcut.complete.title",
             systemImageName: "checkmark.circle"
+        )
+
+        // 打开待办 —— 进详情页(OpenIntent,聚焦搜索点击也走它)。
+        // 不用 "Show …":避免和「查询待办」「今天有什么」的 "Show … todos" 短语互相抢。
+        AppShortcut(
+            intent: OpenTodoIntent(),
+            phrases: [
+                "Open \(\.$target) in \(.applicationName)",
+                "View \(\.$target) in \(.applicationName)"
+            ],
+            shortTitle: "siri.shortcut.open.title",
+            systemImageName: "arrow.up.forward.app"
         )
 
         // 删除待办 —— 同样依赖 TodoEntity 自然语言解析。
@@ -64,7 +92,7 @@ struct VoiceTodoShortcuts: AppShortcutsProvider {
             systemImageName: "trash"
         )
 
-        // 查询待办 —— status 有默认值 .incomplete,phrase 不带参数时 Siri 走默认。
+        // 查询待办 —— status / scope 都有默认值,phrase 不带参数时 Siri 走默认(未完成 + 不限时间)。
         AppShortcut(
             intent: QueryTodosIntent(),
             phrases: [
