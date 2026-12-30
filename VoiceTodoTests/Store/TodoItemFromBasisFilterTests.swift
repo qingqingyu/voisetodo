@@ -336,6 +336,37 @@ final class TodoItemFromBasisFilterTests: XCTestCase {
         XCTAssertNil(TodoItem.from(guessed, rawTranscript: "Buy sun cream").dueDate)
     }
 
+    // MARK: - 每天重复、共 N 天:从今天开始
+
+    /// 这类任务 AI 不给 due_date(时间已经由重复规则表达)。起始日留空 = 从创建那天算;
+    /// 曾把「5 days」当成 5 天后存进去,今天的清单里看不到。
+    func testDailyForNDaysStartsToday() throws {
+        let calendar = Calendar.current
+        let today = DayClock.startOfUserDay(for: Date(), calendar: calendar)
+        func saved(_ transcript: String, time: String? = nil) -> TodoItem {
+            TodoItem.from(
+                ExtractedTodo(
+                    title: transcript, detail: transcript, dueHint: transcript, dueTime: time,
+                    recurrenceRule: RecurrenceRule(frequency: .daily)
+                ),
+                rawTranscript: transcript
+            )
+        }
+
+        for transcript in [
+            "Take the antibiotics three times a day for the next 5 days", "Run every day for 10 days",
+            "Water the plants every 3 days", "未来5天每天吃消炎药",
+        ] {
+            XCTAssertNil(saved(transcript).dueDate, transcript)
+        }
+        // 带钟点:落在今天的这个钟点
+        let timed = try XCTUnwrap(saved("Take the pills every day at 8pm for the next 5 days", time: "20:00").dueDate)
+        XCTAssertTrue(calendar.isDateInToday(timed))
+        // 真说了几天后开始的,照旧往后排
+        let later = try XCTUnwrap(saved("Start running every day in 3 days").dueDate)
+        XCTAssertEqual(calendar.dateComponents([.day], from: today, to: later).day, 3)
+    }
+
     // MARK: - 中英日以外的原话(词表读不懂,保留 AI 给的日期)
 
     /// 时间词表只有中/英/日。原话是别的语言时扫不到线索,不代表用户没说日期,

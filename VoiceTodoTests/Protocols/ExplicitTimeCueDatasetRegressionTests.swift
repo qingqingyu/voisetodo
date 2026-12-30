@@ -101,7 +101,7 @@ final class ExplicitTimeCueDatasetRegressionTests: XCTestCase {
             // 英文:一段时间
             "Renew my passport next month", "Clean the gutters this month", "Finish the budget by the end of Q1",
             "Follow up with Sam in two weeks", "Check on the refund in about a week", "Check back in a couple of months",
-            "Call Sam two weeks from now", "Call back in an hour", "Send the report by EOD",
+            "Call Sam two weeks from now", "Call back in an hour", "I have 3 days to finish the report", "Send the report by EOD",
             "Finish the project by the end of the year", "Call the bank this afternoon", "Clean the garage over the weekend",
             "Order flowers for Mother's Day", "Buy milk tmrw",
             // 中文:几月几号 / 几号

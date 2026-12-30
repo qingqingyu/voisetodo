@@ -564,6 +564,39 @@ final class ProtocolsTests: XCTestCase {
         XCTAssertEqual(result.todos[0].dueTime, "17:00")
     }
 
+    /// 「接下来 5 天」从今天算起共 5 天(5/4–5/8)。曾被当成 5 天后开始,起止都晚 5 天。
+    /// AI 给没给 recurrence_end 都一样(没给时从原文里读「5 days」)。
+    func testExtractionResultCountsEnglishDayCountFromToday() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let reference = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 4)))
+        let expectedEnd = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 8)))
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        decoder.userInfo[.recurrenceReferenceDate] = reference
+        decoder.userInfo[.recurrenceCalendar] = calendar
+
+        for recurrenceEnd in [#"{ "kind": "after_count", "count": 5, "unit": "day" }"#, "null"] {
+            // 字段照抄 AIProxy/eval/dataset.json 的 en-022
+            let json = """
+            {
+                "todos": [{
+                    "title": "Take the antibiotics",
+                    "detail": "Take the antibiotics three times a day for the next 5 days",
+                    "due_date": null,
+                    "due_hint": "three times a day for the next 5 days",
+                    "recurrence_rule": { "frequency": "daily", "interval": 1, "weekdays": [], "day_of_month": null, "end_date": null },
+                    "recurrence_end": \(recurrenceEnd),
+                    "priority": "normal",
+                    "category_hint": "health"
+                }],
+                "ignored": ""
+            }
+            """
+            let result = try decoder.decode(ExtractionResult.self, from: Data(json.utf8))
+            XCTAssertEqual(result.todos[0].recurrenceRule?.endDate, expectedEnd, "recurrence_end: \(recurrenceEnd)")
+        }
+    }
+
     func testDueDateResolverParsesEnglishRelativeDays() throws {
         let calendar = Calendar(identifier: .gregorian)
         let reference = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 4)))

@@ -276,6 +276,8 @@ enum TodoDueDateResolver {
         \b (?: in | within ) \s+ (?: [a-z\d\-]+ \s+ ){1,5}?
         (?: minutes? | mins? | hours? | hrs? | days? | weeks? | months? | years? ) \b    # in about two weeks
       | \b (?: minutes? | hours? | days? | weeks? | months? | years? ) \s+ (?: later | from \s+ (?: now | today | tomorrow ) ) \b
+      | \b (?: \d+ | one | two | three | four | five | six | seven | eight | nine | ten | eleven | twelve
+          | [a-z]+teen | twenty | thirty ) \s+ days? \b                          # 「I have 3 days to finish」
       | \b (?: this | next | in \s+ the ) \s+ (?: morning | afternoon | evening ) \b
       | \b (?: this | next ) \s+ (?: month | quarter | year ) \b (?! ['’] s )             # 「next month's rent」不算
       | \b (?: start | beginning | middle | end ) \s+ of \s+ (?: the \s+ )? (?: day | week | month | quarter | year | business ) \b
@@ -334,22 +336,24 @@ enum TodoDueDateResolver {
         "六": 6, "七": 7, "八": 8, "九": 9, "十": 10, "两": 2
     ]
 
+    /// 「in 3 days」「in 2-3 days」「three days from now」「3 days later」。
+    ///
+    /// 光有「N days」是时长或频率(for the next 5 days / every 3 days / a 5 day trip),不是
+    /// N 天后:曾把「接下来 5 天每天吃药」算成 5 天后才开始(en-022)。
+    private static let englishDaysOffset = #/
+        \b (?: day | daily ) \s+ (?: in | within ) \s+ (?: the \s+ )? next \b   # 「every day in the next 5 days」是连续 5 天:在这里匹配掉,不算偏移
+      | \b (?: in | within ) \s+ (?: (?: about | around | like | (?: the \s+ )? next ) \s+ )?
+        (?: [a-z\d]+ (?: - | \s+ (?: to | or ) \s+ ) )? (\d+ | [a-z]+) \s+ days? \b
+      | \b (\d+ | [a-z]+) \s+ days? \s+ (?: later | from \s+ now ) \b
+    /#
+
     /// 从文本中提取 "N days from now" / "in N days" / "N天后" 的天数偏移。
     /// 支持阿拉伯数字和英文/中文拼写数字。
     private static func daysOffset(in lowercased: String, original: String) -> Int? {
-        // 英文数字词："three days from now", "in five days"
-        for (word, value) in englishNumberWords {
-            if lowercased.contains("\(word) days") || lowercased.contains("\(word) day ") {
-                return value
-            }
-        }
-
-        // 英文阿拉伯数字："3 days from now", "in 3 days", "3 days later"
-        if let regex = try? NSRegularExpression(pattern: #"(?:in\s+|)(\d+)\s+days?\b"#, options: []) {
-            let nsRange = NSRange(location: 0, length: lowercased.utf16.count)
-            if let match = regex.firstMatch(in: lowercased, options: [], range: nsRange), match.numberOfRanges > 1,
-               let captureRange = Range(match.range(at: 1), in: lowercased) {
-                return Int(lowercased[captureRange])
+        for match in lowercased.matches(of: englishDaysOffset) {
+            if let number = match.output.1 ?? match.output.2,
+               let days = Int(number) ?? englishNumberWords[String(number)] {
+                return days
             }
         }
 
