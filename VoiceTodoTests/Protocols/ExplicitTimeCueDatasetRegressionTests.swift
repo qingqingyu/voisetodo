@@ -83,6 +83,80 @@ final class ExplicitTimeCueDatasetRegressionTests: XCTestCase {
         }
     }
 
+    // MARK: - 日期说法(几月几号 / 几号 / 下个月 / 两周后 / 星期)
+
+    /// 用户说了日期就要认得:漏一种说法,保存时那天就会被清空。
+    func testDatePhrasesHaveCue() {
+        for transcript in [
+            // 英文:几月几号
+            "Dentist appointment on March 15 at 3pm", "Pay the invoice by January 5", "Flight to Boston on Mar 15",
+            "Flight Mar. 15 at 9am", "Dentist March fifteenth at three", "Call the bank 15 March",
+            "Renew insurance by the 15th of March", "Renew my passport by May 3rd, 2027", "Passport renewal March 2027",
+            "Renew my passport by February", "Book flights in March", "Set up the crib by mid-May",
+            "Submit the tax form on 3/15", "Submit form by 2027-03-15",
+            // 英文:几号
+            "Flight to Boston on the 20th at 9am", "Pay rent on the first", "Interview on the twenty-second at 2pm",
+            "Rent is due the 1st", "The 20th, pick up the car", "Dentist the 5th\nBuy milk",
+            "On the 5th try the new gym",
+            // 英文:一段时间
+            "Renew my passport next month", "Clean the gutters this month", "Finish the budget by the end of Q1",
+            "Follow up with Sam in two weeks", "Check on the refund in about a week", "Check back in a couple of months",
+            "Call Sam two weeks from now", "Call back in an hour", "Send the report by EOD",
+            "Finish the project by the end of the year", "Call the bank this afternoon", "Clean the garage over the weekend",
+            "Order flowers for Mother's Day", "Buy milk tmrw",
+            // 中文:几月几号 / 几号
+            "3月15号下午三点看牙", "3 月 15 号看牙", "三月十五号去体检", "3月15交报告", "3月15號下午三點看牙", "4.18号续费域名",
+            "15号之前交报告", "二十号还信用卡", "下个月10号体检", "15号线上开会", "15号楼下见客户",
+            // 中文:一段时间
+            "下个月去体检", "下月交社保", "本月内完成报告", "三月之前办好签证", "八月中旬去旅游", "两周后复查", "半个月后复查",
+            "过两天去看奶奶", "过 3 天联系他", "三天内回复客户", "明早九点开会", "下午去银行", "傍晚去跑步", "这周交报告",
+            "周末去爬山", "年底前完成装修", "年前把头发剪了", "明年去日本", "母亲节给妈妈订花",
+            // 日文
+            "15日までに家賃を払う", "十五日に歯医者", "２０日に振り込む", "3月中に引っ越す", "3ヵ月後に点検", "30分後に薬を飲む",
+            "来年パスポートを更新する", "週末に掃除", "母の日に花を贈る",
+        ] {
+            XCTAssertTrue(TodoDueDateResolver.hasExplicitTimeCue(in: transcript), "应识别为日期:\(transcript)")
+        }
+    }
+
+    /// 日期是「准备」的对象,或只是「…的会议 / 's rent」的定语,不是做事的时间。
+    func testDateDescribingSomethingElseHasNoCue() {
+        for transcript in [
+            "Get ready for the trip on the 20th", // en-017
+            "Prep for my exam on March 15", "Prepare for the March 15 presentation", "Get ready for Mom's birthday next month",
+            "Pay next month's rent", "Book a meeting room for next month's review meeting",
+            "为3月15号的考试做准备", "为妈妈15号的生日做蛋糕", "为周五的汇报做PPT", "下个月的会议", "为下个月的评审会议订会议室", "交这个月的房租",
+            "15日の会議の準備をする", "金曜日用のスライドを作る", "今月の会議の資料を作る",
+        ] {
+            XCTAssertFalse(TodoDueDateResolver.hasExplicitTimeCue(in: transcript), "不是做事的时间:\(transcript)")
+        }
+    }
+
+    /// 「准备」只管它自己那半句:同一段话里别的日期、准备的截止日都照算。
+    func testDateOutsidePreparationTargetHasCue() {
+        for transcript in [
+            "Get ready for the trip, call mom on Friday", "Get ready for the trip\nSunday gym with Ana",
+            "Prepare for the exam and pay rent on March 15", "Prepare for the audit by March 15",
+            "因为要做手术，周五去医院", "因为周五要做手术", "周五为妈妈做蛋糕", "为妈妈周五做蛋糕", "为考试在周五前做好准备",
+            "金曜日までに会議の準備をする", "15日に旅行の準備をする",
+        ] {
+            XCTAssertTrue(TodoDueDateResolver.hasExplicitTimeCue(in: transcript), "应识别为日期:\(transcript)")
+        }
+    }
+
+    /// 有数字、有像日期的词,但没说日期。
+    func testLookalikesHaveNoCue() {
+        for transcript in [
+            "Buy 3 apples and 2 liters of milk", "Meet Sam on the 5th floor", "Read about the 20th century",
+            "This is the 3rd time I have to call them", "Fix the second monitor", "I may call Bob", "Ask May about the budget",
+            "Go to the market and buy 5 lemons", "March in the parade", "Buy Pokémon cards", "Learn the 80/20 rule",
+            "买5号电池", "去3号楼找张老师", "坐1号线去公司", "交三个月的房租", "学一个小时英语", "买月饼", "1500日元换成人民币",
+            "3日間のメニューを考える", "本を2冊返す",
+        ] {
+            XCTAssertFalse(TodoDueDateResolver.hasExplicitTimeCue(in: transcript), "没说日期:\(transcript)")
+        }
+    }
+
     // MARK: - canReadTimeCue(词表读不读得懂这段原话)
 
     /// 中英日读得懂:没扫到线索就是真的没说,照旧可以据此清空 AI 错标的日期。

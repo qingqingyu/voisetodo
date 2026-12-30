@@ -460,10 +460,11 @@ extension TodoItem {
             }
             return false
         case .titleMention, .inferred, nil:
-            // transcript 有明确时间状语:扫 transcript 算日期兜底;否则清空
+            // transcript 有明确时间状语:扫 transcript 算日期兜底;否则清空。
+            // 整段原话不是 AI 摘出的时间短语,不能当 dueHint 传(sun cream 会被算成周日)
             if let transcript = rawTranscript, hasCue,
                let fallbackDate = TodoDueDateResolver.resolve(
-                   dueHint: transcript
+                   dueHint: nil, detail: transcript
                ) {
                 extracted.dueDate = fallbackDate
                 return false

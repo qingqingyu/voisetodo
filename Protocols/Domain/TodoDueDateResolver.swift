@@ -35,7 +35,7 @@ enum TodoDueDateResolver {
             return calendar.date(byAdding: .day, value: 1, to: today)
         }
 
-        if let weekday = weekdayNumber(in: text) {
+        if let weekday = weekdayNumber(in: text, hint: dueHint) {
             if text.contains("下周") || text.contains("下星期") || text.contains("下礼拜") ||
                 lowercasedText.containsEnglishPhrase("next week") ||
                 lowercasedText.containsNextEnglishWeekday(weekday) {
@@ -58,14 +58,15 @@ enum TodoDueDateResolver {
     ///
     /// 设计原则:
     /// - **直接时间词**(今天/明天/后天/N天后/下周X/这周末/月底)命中即 `true`
-    /// - **weekday 词**默认 `true`(用户说"周日去健身"通常是 user_explicit),
-    ///   但若周围有"prepare for / 为...准备"等**目标语义**(把 weekday 当作动作目标
-    ///   而非时间状语),返回 `false`。
+    /// - **日期说法**(周日 / 3月15号 / on the 20th / 下个月 / 两周后,见 `datePhrases`)
+    ///   默认 `true`(用户说"周日去健身"通常是 user_explicit),但它是"准备"的对象、
+    ///   不是做事的时间时不算,见 `isPreparationTarget`。
     ///
     /// 关键用例:
     /// - `"prepare for Sunday"` → false(Sunday 是"准备"的目标,不是截止日)
     /// - `"周日去健身"` → true(weekday + 动作)
     /// - `"周五前交报告"` → true(weekday + 截止"前")
+    /// - `"15号之前交报告"` → true(几号 + 截止"前")
     /// - `"明天交房租"` → true(直接时间词)
     /// - `nil` / `""` → false
     static func hasExplicitTimeCue(in text: String?) -> Bool {
@@ -75,24 +76,12 @@ enum TodoDueDateResolver {
         }
         let lowercased = trimmed.lowercased()
 
-        // 1. 直接时间词命中 → true
         if hasDirectTimeWord(trimmed, lowercased: lowercased) {
             return true
         }
-
-        // 2. weekday 出现:默认 true,但有"目标语义"时 false
-        if weekdayNumber(in: trimmed) != nil {
-            return !hasTargetSemantics(lowercased: lowercased, original: trimmed)
+        return datePhrases.contains { phrase in
+            lowercased.matches(of: phrase).contains { !isPreparationTarget($0.range, in: lowercased) }
         }
-
-        // 3. 日语星期(金曜 など):与 2 同口径但**独立判断** —— weekdayNumber 不能加
-        //    日语(resolve() 也消费它,会把兜底重算行为改掉),日语走 classifier 的
-        //    jaWeekday 正则 + 日语目标语义(任务书 Part A)。
-        if ParseExpressionClassifier.isJapaneseWeekday(trimmed) {
-            return !hasJapaneseTargetSemantics(trimmed)
-        }
-
-        return false
     }
 
     /// 词表读不读得懂这段原话(中/英/日)。
@@ -100,11 +89,12 @@ enum TodoDueDateResolver {
     /// `hasExplicitTimeCue` 只收了中英日的时间词。原话是别的语言时返回 false 只说明
     /// **词表不认识**,不说明用户没说日期,调用方不能据此判定 AI 错标、清掉日期。
     ///
-    /// - 认出了星期词就一定读得懂(「prepare for Sunday」是目标语义,不是不认识),
+    /// - 认出了日期说法就一定读得懂(「prepare for Sunday」是目标语义,不是不认识),
     ///   直接返回,不交给语言识别,避免短句判错而放过错标。
     /// - 语言识别给不出结论(纯数字 / emoji 等)时按读得懂处理,行为与原来一致。
     static func canReadTimeCue(in text: String) -> Bool {
-        if weekdayNumber(in: text) != nil || ParseExpressionClassifier.isJapaneseWeekday(text) {
+        let lowercased = text.lowercased()
+        if datePhrases.contains(where: { lowercased.contains($0) }) {
             return true
         }
         guard let language = NLLanguageRecognizer.dominantLanguage(for: text) else { return true }
@@ -116,8 +106,8 @@ enum TodoDueDateResolver {
     ]
 
     /// 直接时间词检测(高置信度):今天/明天/后天/N天后/下周X/这周末/月底等。
-    /// 注意:`下周X` 在 resolve() 里走 weekday 路径,这里也复用 weekdayNumber,
-    /// 但带"下周/下星期"前缀的不算"目标语义"——直接在 hasDirectTimeWord 提前返回 true。
+    /// 注意:`下周X` 带"下周/下星期"前缀的不算"目标语义"——在这里提前返回 true,
+    /// 不再走 `isPreparationTarget`。
     private static func hasDirectTimeWord(_ text: String, lowercased: String) -> Bool {
         // 相对今天/明天/后天
         if text.contains("今天") || text.contains("今晚") ||
@@ -127,7 +117,8 @@ enum TodoDueDateResolver {
         }
         if text.contains("明天") || text.contains("明晚") ||
             lowercased.containsEnglishPhrase("tomorrow") ||
-            lowercased.containsEnglishPhrase("tmr") {
+            lowercased.containsEnglishPhrase("tmr") ||
+            lowercased.containsEnglishPhrase("tmrw") {
             return true
         }
         if text.contains("后天") ||
@@ -193,9 +184,9 @@ enum TodoDueDateResolver {
 
     /// 日语补充词(任务书 Part A 列举):口语相对日、周/商务节奏词、年号与具体日期、
     /// 时段「昼/夜」。两类来源:一是 classifier 直连词表确实没有的(あさって/週明け/
-    /// 営業日/令和/昼/夜 等);二是「来週/再来週/今週」—— 它们虽在 classifier 的
-    /// jaWeekday 正则里,但任务书把周前缀定为**直接时间词**,必须在这里命中以
-    /// **绕开**第 3 步曜日分支的目标语义排除,属刻意重复、勿去重。
+    /// 営業日/令和/昼/夜 等);二是「来週/再来週/今週」—— 它们虽在 `weekdayPhrase`
+    /// 里,但任务书把周前缀定为**直接时间词**,必须在这里命中以**绕开**
+    /// `isPreparationTarget` 的排除,属刻意重复、勿去重。
     private static func containsJapaneseSupplementWord(_ text: String) -> Bool {
         let words = [
             "あさって", "しあさって", "明々後日",
@@ -220,37 +211,111 @@ enum TodoDueDateResolver {
     /// `firstMatch` 的 throwing 签名实际不会抛(同 classifier `matches` 的口径)。
     private static let japaneseAbsoluteDateRegex = #/[0-9０-９一二三四五六七八九十]+月[0-9０-９一二三四五六七八九十]+日/#
 
-    /// 日语"目标语义":曜日作动作目标而非时间状语(ja-006「日曜日のパーティーの
-    /// 準備をする」必须仍是 false)。对应中英文的 prepare for / 为…准备。
-    private static func hasJapaneseTargetSemantics(_ text: String) -> Bool {
-        let targetPatterns = ["の準備", "のため", "用の"]
-        return targetPatterns.contains { text.contains($0) }
-    }
+    // MARK: - 日期说法(星期 / 几月几号 / 下个月 / 两周后)
 
-    /// "目标语义"检测:把 weekday 当作动作目标而非时间状语。
-    /// 命中即返回 true(在 hasExplicitTimeCue 中取反)。
+    /// `hasDirectTimeWord` 之外的日期说法,在小写后的原话里找。
     ///
-    /// 已知覆盖模式(保守起步,边界用测试用例固化):
-    /// - 英文:`prepare for X` / `get ready for X` / `prep for X` / `ready for X`
-    /// - 中文:`为 X 准备` / `为 X 做` / `为 X 打算`(必须在同一文本中出现"为"+ 动词)
+    /// 只用来核对 AI 已经标成「用户明说」的日期:漏认会删掉用户说过的日期,多认只是少拦一次
+    /// AI 误标,所以拿不准的都算。不复用 `ParseExpressionClassifier` 的同类规则 —— 那套只看
+    /// AI 摘出的短语,拿来扫整句会把「market 5」也当成日期。
+    private static let datePhrases = [
+        weekdayPhrase, cjkDatePhrase, englishMonthPhrase, englishDayPhrase, englishSpanPhrase, numericDatePhrase,
+    ]
+
+    private static let weekdayPhrase = #/
+        (?: [周週] | 星期 | 礼拜 | 禮拜 ) [一二三四五六日天末]
+      | [月火水木金土日] 曜日? | [今来先] 週 | weekend
+      | (?: \b | [.:'’_\d] )                                                     # 漏了空格的「trip.sunday」也认
+        (?: sun(?:day)? | mon(?:day)? | tue(?:s(?:day)?)? | wed(?:nesday)?
+          | thu(?:r(?:s(?:day)?)?)? | fri(?:day)? | sat(?:urday)? )
+        (?! [a-z] )
+    /#
+
+    /// 中日文。排除 5号电池 / 1号线 / 3号楼(「15号线上开会」照算)、3日间 / 3日游 / 50日元;
+    /// 「下个月的会议」「今月の会議」说的是会议,不是做事的时间,也不算。
+    private static let cjkDatePhrase = #/
+        (?: \b \d{1,2} | 十[一二]? | [一二三四五六七八九正腊] ) \s* 月                 # 3月15号、三月前
+      | (?: \b (?: \d{1,2} \. )? \d{1,2} | [二三]? 十 [一二三四五六七八九]? | [一二三四五六七八九] ) \s*
+        (?: [号號] (?! 电池 | [线楼] (?! [上下] ) ) | 日 (?! [间間游元] ) )           # 15号前、15日までに
+      | (?: [这這本下今] [个個]? 月 | [今明后後来來] 年 | [一二三四] 季度
+          | [这這本下] [个個]? (?: [周週] | 星期 | 礼拜 | 禮拜 | 季度 ) ) (?! [的の] )   # 下个月、明年、这周
+      | 月 [内內] | [上中下] 旬 | 年 [初中底末前后後]                               # 本月内、三月中旬、年前
+      | [今明] [早晨儿兒] | [上中下] 午 | 早上 | [早清凌] 晨 | 傍晚 | [这這] [两兩几幾] 天   # 明早、下午、这两天
+      | [过過] \s* [\d一二两兩三四五六七八九十半几幾]{1,3} \s* [个個]? \s*
+        (?: 分钟 | 小时 | 天 | [周週] | 星期 | 礼拜 | 月 | 年 )                       # 过两天
+      | [\d一二两兩三四五六七八九十百半几幾数數] \s* [个個]? \s*
+        (?: 分[钟鐘]? | 小[时時] | 時間 | 天 | 日 | [周週]間? | 星期 | 礼拜 | 禮拜 | [ヶヵケカか箇]? 月 | 年 )
+        [之以]? [后後内內]                                                      # 两周后、一个月内
+    /#
+
+    /// 月份名单独出现就算;may / march 也是普通单词,要带几号或年份,或前面有 in / by / next 这类词。
+    private static let englishMonthPhrase = #/
+        \b (?: jan(?:uary)? | feb(?:ruary)? | apr(?:il)? | june? | july? | aug(?:ust)?
+             | sept?(?:ember)? | oct(?:ober)? | nov(?:ember)? | dec(?:ember)? ) \b
+      | \b (?: may | mar(?:ch)? ) \.? \s+ (?: the \s+ )?
+        (?: \d{1,4} (?: st | nd | rd | th )?
+          | (?: twenty [\s\-] | thirty [\s\-] )? (?: first | second | third
+              | (?: four | fif | six | seven | eigh | nin | ten | eleven | twelf | [a-z]+teen | twentie | thirtie ) th ) ) \b   # march 15th
+      | \b (?: \d{1,2} (?: st | nd | rd | th )? (?: \s+ of )?
+             | in | by | before | until | till | after | for | around | early | mid | late | this | next | of ) [\s\-]+
+        (?: may | mar(?:ch)? ) \b                                                # 15 march、by may
+    /#
+
+    /// 「on the 5th floor」不是几号。try / draft 这类也能当动词的词不能排除:
+    /// 「on the 5th try the new gym」说的是 5 号。
+    private static let englishDayPhrase = #/
+        \b (?: on | by | before | until | till | due | from | after | for | around ) \s+
+        (?: (?: the \s+ )? \d{1,2} (?: st | nd | rd | th )
+          | the \s+ (?: twenty [\s\-] | thirty [\s\-] )? (?: first | second | third
+              | (?: four | fif | six | seven | eigh | nin | ten | eleven | twelf | [a-z]+teen | twentie | thirtie ) th ) ) \b
+        (?! \s+ (?: floor | street | avenue ) \b )
+      | \b \d{1,2} (?: st | nd | rd | th ) \b (?= \s* (?: $ | [,.;!?\n] | \d | at \b | of \b ) )   # dentist the 20th at 9
+    /#
+
+    private static let englishSpanPhrase = #/
+        \b (?: in | within ) \s+ (?: [a-z\d\-]+ \s+ ){1,5}?
+        (?: minutes? | mins? | hours? | hrs? | days? | weeks? | months? | years? ) \b    # in about two weeks
+      | \b (?: minutes? | hours? | days? | weeks? | months? | years? ) \s+ (?: later | from \s+ (?: now | today | tomorrow ) ) \b
+      | \b (?: this | next | in \s+ the ) \s+ (?: morning | afternoon | evening ) \b
+      | \b (?: this | next ) \s+ (?: month | quarter | year ) \b (?! ['’] s )             # 「next month's rent」不算
+      | \b (?: start | beginning | middle | end ) \s+ of \s+ (?: the \s+ )? (?: day | week | month | quarter | year | business ) \b
+      | \b (?: month | year ) [\s\-]? end \b | \b (?: eod | eow | eom | eoy | q[1-4] | by \s+ cob ) \b
+    /#
+
+    private static let numericDatePhrase = #/
+        \b \d{4} [\-/.] \d{1,2} [\-/.] \d{1,2} \b                                  # 2027-03-15
+      | \b (?! 24/7 \b ) [0-3]? \d / [0-3]? \d (?: / \d{2,4} )? \b                  # 3/15
+    /#
+
+    /// 日期是「准备」的对象、不是做事的时间:「prepare for Sunday」「为周日聚会做准备」
+    /// 「日曜日のパーティーの準備」。
     ///
-    /// 不覆盖:`on Sunday` / `by Friday` / `周日去健身` / `周五前交报告`——这些是合法
-    /// 时间状语,不应被识别为目标语义。
-    private static func hasTargetSemantics(lowercased: String, original: String) -> Bool {
-        // 英文目标介词短语
-        let targetPhrases = ["prepare for", "get ready for", "prep for", "ready for"]
-        if targetPhrases.contains(where: { lowercased.contains($0) }) {
+    /// 只看日期所在的分句和先后顺序,所以「prepare for the exam by Friday」「因为要做手术,
+    /// 周五去医院」「为妈妈周五做蛋糕」「15日までに会議の準備をする」里的日期都照算。
+    private static func isPreparationTarget(_ date: Range<String.Index>, in text: String) -> Bool {
+        let before = text[..<date.lowerBound].split(separator: clauseBreak, omittingEmptySubsequences: false).last ?? ""
+        let after = text[date.upperBound...].split(separator: clauseBreak, omittingEmptySubsequences: false).first ?? ""
+
+        if text[before.startIndex..<date.upperBound].contains(englishPreparation) {
             return true
         }
-        // 中文"为...准备/做/打算"——必须同时出现"为"+ 目标动词
-        if original.contains("为") {
-            let targetVerbs: [String] = ["准备", "做", "打算", "筹办", "筹划"]
-            if targetVerbs.contains(where: { original.contains($0) }) {
-                return true
-            }
+        // 「为」紧挨着日期(为周日聚会…),或日期后面是「的」(为妈妈周日的生日…)
+        if let target = before.firstMatch(of: chineseFor)?.range.upperBound,
+           target == before.endIndex || after.hasPrefix("的"),
+           ["准备", "準備", "做", "打算", "筹办", "筹划"].contains(where: { before.contains($0) || after.contains($0) }) {
+            return true
         }
-        return false
+        return (after.hasPrefix("の") || after.hasPrefix("用の"))
+            && ["の準備", "のため", "用の"].contains { after.contains($0) }
     }
+
+    private static let clauseBreak = #/[,.;!?，。；！？、\n]|\b(?:and|then|also)\b|然后|还有|顺便|另外/#
+
+    /// 后面跟着 by / before 的是截止日,不是准备的对象。
+    private static let englishPreparation = #/\b(?:prepare|prep|ready) for\b(?!.*\b(?:by|before|until|till)\b)/#
+
+    /// 介词「为 / 为了」;因为 / 认为 / 改为 这些词里的「为」不是。
+    private static let chineseFor = #/(?:^|[^因认認以成作改定])[为為](?!什)了?/#
 
     // MARK: - Relative Days Offset
 
@@ -320,7 +385,11 @@ enum TodoDueDateResolver {
         return nil
     }
 
-    private static func weekdayNumber(in text: String) -> Int? {
+    /// 同时是普通单词的星期缩写(sun cream、SAT 考试、法语的 mon)。
+    private static let lookalikeWeekdays: Set<String> = ["sun", "mon", "wed", "sat"]
+
+    /// - Parameter hint: AI 摘出的时间短语;`lookalikeWeekdays` 只在这里出现才当星期。
+    private static func weekdayNumber(in text: String, hint: String?) -> Int? {
         let weekdays: [(tokens: [String], value: Int)] = [
             (["周日", "星期日", "礼拜日", "周天", "星期天", "礼拜天"], 1),
             (["周一", "星期一", "礼拜一"], 2),
@@ -338,8 +407,12 @@ enum TodoDueDateResolver {
         }
 
         let lowercasedText = text.lowercased()
+        let lowercasedHint = hint?.lowercased() ?? ""
         return englishWeekdays.first { entry in
-            entry.tokens.contains { lowercasedText.containsEnglishPhrase($0) }
+            entry.tokens.contains { token in
+                let source = lookalikeWeekdays.contains(token) ? lowercasedHint : lowercasedText
+                return source.containsEnglishPhrase(token)
+            }
         }?.value
     }
 

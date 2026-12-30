@@ -41,6 +41,27 @@ final class DomainModuleTests: XCTestCase {
         ))
     }
 
+    /// sun / mon / wed / sat 也是普通单词:只有出现在 AI 摘出的时间短语里才当星期。
+    func testTodoDueDateResolverOnlyTrustsLookalikeWeekdaysInHint() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let monday = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 4)))
+        func day(_ hint: String?, _ title: String) -> Int? {
+            TodoDueDateResolver.resolve(dueHint: hint, title: title, detail: title, referenceDate: monday, calendar: calendar)
+                .map { calendar.component(.day, from: $0) }
+        }
+
+        for title in ["Buy sun cream", "Study for the SAT", "Buy Pokémon cards", "Prendre mon manteau"] {
+            XCTAssertNil(day(nil, title), "没说日期:\(title)")
+        }
+        XCTAssertNil(day("asap", "Buy sun cream"))
+
+        XCTAssertEqual(day("Sat", "Dinner with Ana"), 9)
+        XCTAssertEqual(day("by Sun", "Buy sun cream"), 10)
+        XCTAssertEqual(day(nil, "Gym on Sunday"), 10)
+        XCTAssertEqual(day(nil, "Call Sam fri"), 8)
+        XCTAssertEqual(day(nil, "周日去健身"), 10)
+    }
+
     func testTodoDueTimeResolverCombinesClockTimeWithDate() throws {
         let calendar = Calendar(identifier: .gregorian)
         let day = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 4)))

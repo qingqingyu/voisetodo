@@ -38,7 +38,7 @@ enum ParseExpressionKind: String, CaseIterable, Sendable {
 /// 隐私红线:本类型只消费 `dueHint`,只产出枚举;调用方不得把 `dueHint` 写进
 /// 任何日志或遥测参数。
 ///
-/// 例外输入域:`containsTimeCueKeyword` / `isJapanese*` 四个复用点(任务书
+/// 例外输入域:`containsTimeCueKeyword` / `isJapanese*` 三个复用点(任务书
 /// docs/eval-ja-batch2-holidays-task.md §2)额外供 `TodoDueDateResolver.hasExplicitTimeCue`
 /// 扫**原话 transcript** —— 均为纯谓词、不产日志,不触碰红线。
 enum ParseExpressionClassifier {
@@ -172,13 +172,6 @@ enum ParseExpressionClassifier {
         matches(jaRelativeOffset, text)
     }
 
-    /// hasExplicitTimeCue 复用:日语星期/周前缀(「金曜」「日曜日」「今週」「来週」「再来週」)。
-    /// 注意与 zh/en 的 weekdayNumber 分开用——resolve() 不消费日语星期,
-    /// 不能把它并进 weekdayNumber(否则兜底重算行为会变)。
-    static func isJapaneseWeekday(_ text: String) -> Bool {
-        matches(jaWeekday, text)
-    }
-
     /// hasExplicitTimeCue 复用:日语时段词(午前/午後/正午/朝/夕方/N時)。
     static func isJapaneseDayPart(_ text: String) -> Bool {
         matches(jaDayPart, text)
@@ -207,12 +200,16 @@ enum ParseExpressionClassifier {
         "春节", "春節", "除夕", "元旦", "元宵", "清明", "端午", "中秋", "重阳", "重陽",
         "国庆", "國慶", "五一", "六一", "劳动节", "勞動節", "情人节", "情人節", "圣诞", "聖誕",
         "万圣", "萬聖", "感恩节", "感恩節", "复活节", "復活節", "腊八", "臘八",
+        "母亲节", "母親節", "父亲节", "父親節", "妇女节", "婦女節", "儿童节", "兒童節", "教师节", "教師節",
+        "双十一", "雙十一", "双十二", "雙十二",
         // 英文
         "christmas", "xmas", "new year", "easter", "halloween", "thanksgiving",
         "valentine", "independence day",
+        "mother's day", "mother’s day", "father's day", "father’s day", "labor day", "memorial day",
         // 日文
         "正月", "お盆", "彼岸", "節分", "七夕", "大晦日", "クリスマス", "ハロウィン",
         "勤労感謝", "建国記念", "天皇誕生", "みどりの日", "こどもの日", "海の日", "山の日", "文化の日",
+        "母の日", "父の日",
         // 法定祝日补全(2026-11-27 总审):注入表(AIProxy/src/jpHolidays.js)覆盖全部
         // 祝日名,prompt 规则允许「祝日の名前での指定」(eval ja-048 用 スポーツの日),
         // 词表缺名 = hasExplicitTimeCue 漏判 = 端上把该日期清空。与注入表 baseHolidaysOf

@@ -273,6 +273,69 @@ final class TodoItemFromBasisFilterTests: XCTestCase {
         XCTAssertEqual(item.dueHint, "日曜日", "dueHint 保留供确认页参考")
     }
 
+    // MARK: - 几月几号 / 几号 / 下个月(词表此前不认,日期被清空)
+
+    /// 用户说了具体日期,存下来必须是那天。修复前日期被清空:带钟点的落到**今天**
+    /// 同一钟点,不带钟点的变成没有日期。
+    func testCalendarDateUserExplicitKeepsAIDueDate() throws {
+        let aiDueDate = try makeDate(year: 2030, month: 3, day: 15)
+        let calendar = Calendar(identifier: .gregorian)
+        let cases: [(transcript: String, hint: String, time: String?)] = [
+            ("Dentist appointment on March 15 at 3pm", "on March 15 at 3pm", "15:00"),
+            ("Flight to Boston on the 15th at 9am", "on the 15th at 9am", "09:00"),
+            ("Pay the invoice by March 15", "by March 15", nil),
+            ("Renew my passport next month", "next month", nil),
+            ("3月15号下午三点看牙", "3月15号下午三点", "15:00"),
+            ("15号之前交报告", "15号之前", nil),
+            ("下个月15号体检", "下个月15号", nil),
+            ("15日までに家賃を払う", "15日までに", nil),
+        ]
+        for (transcript, hint, time) in cases {
+            let extracted = ExtractedTodo(
+                title: transcript,
+                detail: transcript,
+                dueDate: aiDueDate,
+                dueHint: hint,
+                dueTime: time,
+                dueDateBasis: .userExplicit
+            )
+            let item = TodoItem.from(extracted, rawTranscript: transcript)
+            let saved = try XCTUnwrap(item.dueDate, transcript)
+            XCTAssertEqual(calendar.startOfDay(for: saved), aiDueDate, "日期不得被改掉:\(transcript)")
+            XCTAssertEqual(item.hasDueTime, time != nil, transcript)
+        }
+    }
+
+    /// 认得更多日期后,原来的拦截不能松:日期是「准备」的对象、AI 却标了 user_explicit,仍要清空。
+    func testCalendarDateAsPreparationTargetStillClears() throws {
+        for transcript in ["Get ready for the trip on the 20th", "为3月20号的考试做准备", "20日の会議の準備をする"] {
+            let extracted = ExtractedTodo(
+                title: transcript,
+                detail: transcript,
+                dueDate: try makeDate(year: 2030, month: 3, day: 20),
+                dueDateBasis: .userExplicit
+            )
+            let item = TodoItem.from(extracted, rawTranscript: transcript)
+            XCTAssertNil(item.dueDate, transcript)
+        }
+    }
+
+    /// 没说日期的防晒霜不能存成周日(sun 被当成 Sunday)。
+    func testSunCreamIsNotSavedAsSunday() throws {
+        for basis in [DueDateBasis.titleMention, nil] {
+            let extracted = ExtractedTodo(title: "Buy sun cream", detail: "Buy sun cream", dueDateBasis: basis)
+            XCTAssertNil(TodoItem.from(extracted, rawTranscript: "Buy sun cream").dueDate)
+        }
+        // AI 误给了日期、又没说是用户明说的:清空,不能换成周日
+        let guessed = ExtractedTodo(
+            title: "Buy sun cream",
+            detail: "Buy sun cream",
+            dueDate: try makeDate(year: 2030, month: 3, day: 15),
+            dueDateBasis: .inferred
+        )
+        XCTAssertNil(TodoItem.from(guessed, rawTranscript: "Buy sun cream").dueDate)
+    }
+
     // MARK: - 中英日以外的原话(词表读不懂,保留 AI 给的日期)
 
     /// 时间词表只有中/英/日。原话是别的语言时扫不到线索,不代表用户没说日期,
