@@ -423,9 +423,14 @@ final class HomeMonthAllocatorTests: XCTestCase {
         )
     }
 
-    /// 让位常量组成:日历 tab 按钮收小到 fabCompact(56)+ 上下各 md(16×2)= 88。
+    /// 让位常量组成:按钮 fabCompact(56)+ 下 padding md(16)+ 光晕下半外溢
+    /// fabHaloOverflow(16)= 88。后两项现值恰好相等,按各自语义断言——
+    /// 写成 md * 2 会在单独调光晕时报一个误导的失败。
     func testCalendarBottomReserveComposition() {
-        XCTAssertEqual(Metrics.calendarBottomReserve, WarmSize.fabCompact + WarmSpacing.md * 2)
+        XCTAssertEqual(
+            Metrics.calendarBottomReserve,
+            WarmSize.fabCompact + WarmSpacing.md + WarmSize.fabHaloOverflow
+        )
         XCTAssertEqual(Metrics.calendarBottomReserve, 88)
     }
 

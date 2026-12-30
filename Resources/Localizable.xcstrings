@@ -201,6 +201,28 @@
         }
       }
     },
+    "a11y.day.move_to_today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %@ to today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を今日に移動"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把%@移到今天"
+          }
+        }
+      }
+    },
     "a11y.day.no_todo" : {
       "localizations" : {
         "en" : {
@@ -822,6 +844,28 @@
         }
       }
     },
+    "a11y.overdue.handle_hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decide one by one: do today, split, next week, or not doing it"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1件ずつ決める:今日やる・分ける・来週・やめる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逐条决定:今天做、拆小、排下周或不做了"
+          }
+        }
+      }
+    },
     "a11y.previous_month" : {
       "localizations" : {
         "en" : {
@@ -1162,19 +1206,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After Apple converts your voice to text, that text is sent to our server and forwarded to a third-party AI provider to structure your todos. Audio is never stored, and your content is never used to train AI."
+            "value" : "Apple converts your voice to text. When you use AI features, what you say, the title of a todo you split, your review notes, and a few common words and counts are sent to our server and forwarded to a third-party AI provider. Audio is never stored, and your content is never used to train AI."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声はAppleによってテキストに変換され、そのテキストは当社のサーバー経由でサードパーティのAIプロバイダーに送信され、ToDoとして整理されます。音声は保存されず、内容もAIの学習には使われません。"
+            "value" : "音声はAppleによってテキストに変換されます。AI機能を使うと、話した内容、分割するToDoのタイトル、ふりかえりのメモ、少数のよく使う単語と件数が、当社のサーバー経由でサードパーティのAIプロバイダーに送信されます。音声は保存されず、内容もAIの学習には使われません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "语音由 Apple 转成文字后，文字将发送到我们的服务器，并转发给第三方 AI 服务商解析成待办。音频不会存储，内容不用于训练 AI。"
+            "value" : "语音由 Apple 转成文字。使用 AI 功能时，你说的话、要拆小的待办标题、复盘笔记，以及少量常用词和统计数字，会发送到我们的服务器，并转发给第三方 AI 服务商处理。音频不会存储，内容不用于训练 AI。"
           }
         }
       }
@@ -1206,19 +1250,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turning speech into structured todos requires sending the text to a third-party AI provider. Without agreeing, voice organizing won't be available. Your saved todos stay on your device."
+            "value" : "Organizing speech, splitting todos and analyzing reviews require sending text to a third-party AI provider. Without agreeing, these features won't be available. Your saved todos stay on your device."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "音声をToDoに整理するには、テキストをサードパーティのAIプロバイダーへ送信する必要があります。同意しない場合、音声整理はご利用いただけません。保存済みのToDoは端末内に残ります。"
+            "value" : "音声の整理、ToDoの分割、ふりかえりの分析には、テキストをサードパーティのAIプロバイダーへ送信する必要があります。同意しない場合、これらの機能はご利用いただけません。保存済みのToDoは端末内に残ります。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把语音整理成待办，需要把文字发给第三方 AI 服务商处理。不同意则无法使用语音整理；你已保存的待办仍只留在本机。"
+            "value" : "整理语音、拆小待办和分析复盘，都需要把文字发给第三方 AI 服务商处理。不同意则无法使用这些功能；你已保存的待办仍只留在本机。"
           }
         }
       }
@@ -1240,7 +1284,29 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "需要同意才能使用语音整理"
+            "value" : "需要同意才能使用 AI 功能"
+          }
+        }
+      }
+    },
+    "aiconsent.pending.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some items are waiting. Review the updated AI notice to organize them."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理待ちの項目があります。更新されたAI処理の説明をご確認ください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有内容等着整理，先看一下更新后的 AI 处理说明"
           }
         }
       }
@@ -1263,6 +1329,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我再想想"
+          }
+        }
+      }
+    },
+    "aiconsent.review_action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確認する"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去确认"
+          }
+        }
+      }
+    },
+    "aiconsent.split.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To have AI split this, review the updated AI notice first. You can also write your own steps below."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIで分割するには、更新されたAI処理の説明をご確認ください。下に自分で書くこともできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "想让 AI 来拆，先看一下更新后的 AI 处理说明。也可以在下面自己写。"
           }
         }
       }
@@ -1731,6 +1841,28 @@
         }
       }
     },
+    "card.menu.complete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark complete"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了にする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标记完成"
+          }
+        }
+      }
+    },
     "card.menu.move_to_bucket" : {
       "localizations" : {
         "en" : {
@@ -1775,6 +1907,28 @@
         }
       }
     },
+    "card.menu.move_to_today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日に移動"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到今天"
+          }
+        }
+      }
+    },
     "card.menu.move_to_tomorrow" : {
       "localizations" : {
         "en" : {
@@ -1793,6 +1947,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移到明天"
+          }
+        }
+      }
+    },
+    "card.menu.pick_date" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick date…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日付を選択…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选日期…"
+          }
+        }
+      }
+    },
+    "card.menu.uncomplete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark incomplete"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未完了に戻す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消完成"
           }
         }
       }
@@ -2057,6 +2255,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加 %lld"
+          }
+        }
+      }
+    },
+    "common.undo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "元に戻す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撤销"
           }
         }
       }
@@ -5512,6 +5732,28 @@
         }
       }
     },
+    "home.abandoned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" dropped"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" をやめました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" 不做了"
+          }
+        }
+      }
+    },
     "home.added_toast.first_trial" : {
       "localizations" : {
         "en" : {
@@ -6160,6 +6402,28 @@
         }
       }
     },
+    "home.hint.month_bar_long_press" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip: long-press a task to reschedule it or drop it"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ヒント:タスクを長押しすると日付変更・やめるができます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小提示:长按任务可以改期,或者不做了"
+          }
+        }
+      }
+    },
     "home.listening" : {
       "localizations" : {
         "en" : {
@@ -6182,6 +6446,28 @@
         }
       }
     },
+    "home.moved_to_today" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" moved to today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" を今日に移動しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "\"%@\" 已挪到今天"
+          }
+        }
+      }
+    },
     "home.moved_to_tomorrow" : {
       "localizations" : {
         "en" : {
@@ -6200,6 +6486,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "\"%@\" 已挪到明天"
+          }
+        }
+      }
+    },
+    "home.overdue.banner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unfinished from the past week: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この1週間の未完了: %lld 件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "之前还有 %lld 件没做完"
+          }
+        }
+      }
+    },
+    "home.overdue.handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理する"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "处理"
           }
         }
       }
@@ -7533,6 +7863,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 VoiceTodo 并立即开始录音"
+          }
+        }
+      }
+    },
+    "later.step.failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't split it. Check your connection and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分割できませんでした。通信環境を確認してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没拆出来，检查一下网络再试。"
+          }
+        }
+      }
+    },
+    "later.step.header" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try it in %lld steps"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まず%lldステップに分けてみましょう"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先拆成 %lld 步试试"
+          }
+        }
+      }
+    },
+    "later.step.remaining" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steps left: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り%lldステップ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还剩 %lld 步"
+          }
+        }
+      }
+    },
+    "later.step.small" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This one is already small enough."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これ以上分けなくて大丈夫です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这件已经够小了，不用拆。"
+          }
+        }
+      }
+    },
+    "later.step.take" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do this step today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日はこのステップから"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天先做这步"
+          }
+        }
+      }
+    },
+    "later.step.taken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Just this step today, %lld more saved"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日はこのステップだけ。残り%lldつは後で"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天先做这步，剩下 %lld 步收着"
+          }
+        }
+      }
+    },
+    "later.step.taken_last" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last step moved to today"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後のステップを今日に移動しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后一步放进今天了"
           }
         }
       }

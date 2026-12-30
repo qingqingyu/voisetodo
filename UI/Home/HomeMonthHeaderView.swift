@@ -17,6 +17,8 @@ struct HomeMonthHeaderView: View {
     /// 点击月格事件条 → 打开 todo 详情。nil = 事件条不可点。
     /// 透传给 HomeMonthGridButton.onOpenTodo。
     var onOpenTodo: ((TodoItemData) -> Void)? = nil
+    /// 事件条长按菜单与拖动(2026-12)。透传给 HomeMonthGridButton.barActions。
+    var barActions: MonthGridBarActions? = nil
     /// 网格总预算高度(来自 GeometryReader)。0 = 不约束,用默认行高。
     var availableHeight: CGFloat = 0
 
@@ -138,7 +140,8 @@ struct HomeMonthHeaderView: View {
             onDropTodo: dropCallback,
             rowHeight: rowHeight,
             maxVisibleEvents: clampedBars,
-            onOpenTodo: onOpenTodo
+            onOpenTodo: onOpenTodo,
+            barActions: barActions
         )
     }
 }
@@ -210,12 +213,12 @@ enum HomeLayoutMetrics {
     static let monthGridPaddingHorizontal: CGFloat = WarmSpacing.xxs
 
     // MARK: - MonthGrid 底部让位(2026-12 网格铺满改造,docs/home-header-compact-task.md §2.2)
-    /// 日历 tab 底部为录音按钮让出的高度:按钮(fabCompact 56)+ 上下各 md。
+    /// 日历 tab 底部为录音按钮让出的高度(88),组成见本段末尾。
     /// 自安全区底边向上的实际占位(对照 VoiceFAB 布局):0..16 底 padding(md)、
     /// 16..32 光晕下半外溢、32..88 按钮本体(按钮顶边 = 本值 = reserve 顶)。
-    /// 注意光晕**上半**外溢(88..104)越出本值,会以约 0.22 透明度盖到网格末行
-    /// 底部约 8pt——渐隐带(顶边 88)不盖末行,但光晕这层不在本值约束内;
-    /// 观感见 §6.1 截图验收。
+    /// 注意光晕**上半**外溢(88..104)越出本值,会以约 0.22 透明度盖到网格容器
+    /// 底部约 8pt(96..104)。这 8pt 落在网格自身 12pt 下内边距里,末行内容碰不到;
+    /// 以后若收掉这段下内边距,光晕就会盖到末行。渐隐带(顶边 88)不盖网格。
     /// 今日 tab 不用它——按钮仍是 72pt,底部让位照旧走 bottomBarHeight(104)。
     /// 组成 = 按钮(fabCompact 56)+ 下 padding(md 16)+ 光晕下半外溢(fabHaloOverflow 16):
     /// 后两项现值恰好相等,按各自语义引用,design system 单独调其中一个时自动跟随。
@@ -268,7 +271,7 @@ enum HomeLayoutMetrics {
     /// 让出的 88 + 8 的来源(均从 safe area 底边起算):
     ///   - calendarBottomReserve 88 = 按钮直径(fabCompact 56)
     ///     + 下方 VoiceFAB 的 .padding(.bottom, md)(16,按钮浮在 home indicator 上方)
-    ///     + 上方光晕外溢(fabHaloOverflow 16,对称外溢参与布局,按钮顶边=88 处);
+    ///     + 光晕下半外溢(fabHaloOverflow 16,夹在 padding 与按钮底边之间,按钮顶边=88 处);
     ///   - gridBottomGap 8 = 网格底边到按钮顶边的留白。
     /// 当 availableHeight ≤ reserve(极小窗口/横屏小高度)时返回 0,
     /// 月网格让位给列表 —— 由调用方决定是否回退到周视图。
@@ -638,6 +641,12 @@ struct WeekStripCard: View {
             onExpand()
         }
         .accessibilityHint(String(localized: "a11y.week_strip.hint"))
+        // 这里刻意不加 .accessibilityElement(children: .contain)(首页其余容器的做法,见 VoiceTodoApp
+        // HomeRootView 处)。周条一旦自成 a11y 容器,MonthHomeView 下发的「上一周/下一周」就会截在
+        // 这个无 label 的容器上(VoiceOver 聚焦不到),日期按钮与图例随之丢掉切周动作。周条自己的
+        // 「展开整月」和提示写在 .contain 之前,照旧下发给子元素,不受影响。代价是 WeekStripCard 这个
+        // identifier 仍落在 7 个日期按钮和图例文字上(它们没有自己的 identifier,没有东西被盖)。
+        // 实测记录见 docs/home-a11y-identifier-results.md。
         .accessibilityIdentifier("WeekStripCard")
         // 测量周条实际高度上报父容器。放在所有修饰符最外层,
         // 测的是经过上下 padding 后的最终渲染高度(周条已无卡片底/描边),

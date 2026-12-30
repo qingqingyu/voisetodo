@@ -262,6 +262,8 @@ struct HomeView<Store: HomeTodoStore>: View {
     ///   修的「删除当天唯一一条 todo,进度条卡 0/1」问题——那是当初清空缓存的动机,改由标志承担)。
     @State private var calendarCacheStale = false
     @State private var calendarLoadState: HomeCalendarLoadState = .loading
+    /// 「稍后」里正在拆小的那一件。
+    @State private var laterStepSession = LaterStepSession()
     /// 规律任务 occurrence 完成切换不会改 `store.todos`（完成记录在独立表），用此 revision 强制刷新。
     @State private var occurrenceRevision = 0
     @AppStorage(CalendarWriteMode.storageKey) private var calendarWriteModeRaw = CalendarWriteMode.appOnly.rawValue
@@ -334,6 +336,13 @@ struct HomeView<Store: HomeTodoStore>: View {
     }
 
     @State private var selectedTodo: TodoItemData?
+    /// 月历事件条长按「选日期…」选中的任务(2026-12)。非 nil 时弹选日期 sheet,dismiss 自动置 nil。
+    @State private var datePickingTodo: TodoItemData?
+    /// 今日页过期横幅点开时的任务快照(2026-12)。非 nil 时弹逐张处理 sheet;快照在点开那一刻取,
+    /// 处理过程中卡堆不随写库回流(与复盘卡堆同理)。
+    @State private var overdueCatchUpTodos: [TodoItemData]?
+    /// 「长按任务可以改期」一次性提示是否已出过(2026-12)。出过一次就永不再出。
+    @AppStorage("hasShownMonthBarLongPressHint") private var monthBarLongPressHintShown = false
     /// 「没能识别」卡片「编辑原文」的编辑中条目。非 nil 时挂编辑 sheet
     /// (`.sheet(item:)` 与 selectedTodo 的 fullScreenCover 同模式,dismiss 自动置 nil)。
     @State private var editingUnparsedTodo: TodoItemData?
@@ -867,6 +876,31 @@ struct HomeView<Store: HomeTodoStore>: View {
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
         }
+        .sheet(item: $datePickingTodo) { todo in
+            MonthGridDatePickerSheet(initialDate: todo.dueDate ?? semanticToday) { date in
+                datePickingTodo = nil
+                moveTodo(todo.id, toDay: date, toast: .pickedDate)
+            }
+            .presentationDetents([.height(520), .large])
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: Binding(
+            get: { overdueCatchUpTodos != nil },
+            set: { if !$0 { overdueCatchUpTodos = nil } }
+        )) {
+            if let reviewStore {
+                OverdueCatchUpSheet(
+                    todos: overdueCatchUpTodos ?? [],
+                    store: reviewStore,
+                    splitter: coordinator.reviewSplitter,
+                    voiceInput: coordinator.reviewVoiceInput
+                )
+                .environmentObject(coordinator)
+                .presentationDragIndicator(.visible)
+                // 卡堆里「今天就做 / 排下周 / 不做了」都改了日期或状态,回来让月历缓存重查。
+                .onDisappear { occurrenceRevision += 1 }
+            }
+        }
         .fullScreenCover(item: $selectedTodo) { todo in
             NavigationStack {
                 TodoDetailView(store: store, todo: todo)
@@ -971,6 +1005,8 @@ struct HomeView<Store: HomeTodoStore>: View {
                 keyboardDismissStageTriggered = false
                 isFallbackMode = false
             }
+            // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("HomeView")
     }
 
@@ -1087,6 +1123,8 @@ struct HomeView<Store: HomeTodoStore>: View {
         )
         .offset(y: headerOffset)
         .opacity(headerOpacity)
+        // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("HomeHeader")
     }
 
@@ -1272,10 +1310,12 @@ struct HomeView<Store: HomeTodoStore>: View {
     /// 所以圆环里 +1 与「已完成」section 里多出来那一行是同一条任务。
     /// 详见 docs/completed-unscheduled-todo-placement.md 文末「附带记录」。
     private func selectedDayStats() -> (total: Int, completed: Int) {
+        let hiddenIDs = hiddenLaterStepIDs
+        let todos = HomeCalendarState.removing(hiddenIDs, from: store.todos)
         let dayKey = TodoOccurrenceData.dayKey(for: selectedDate, calendar: calendar)
         var total: Int
         var completed: Int
-        if !calendarCacheStale, let cached = monthOccurrences[dayKey] {
+        if !calendarCacheStale, let cached = monthOccurrences[dayKey]?.filter({ !hiddenIDs.contains($0.todo.id) }) {
             completed = cached.filter { $0.isCompleted }.count
             total = cached.count
         } else {
@@ -1283,7 +1323,7 @@ struct HomeView<Store: HomeTodoStore>: View {
             // 重复任务在 monthOccurrences 加载前先不计入（保守，避免重复渲染高估）。
             // 跨天事件用 TodoSpan.covers 判断当天是否落在覆盖区间,
             // 中间日也被计入(与缓存命中分支同源,见 docs/multi-day-span-events.md Step 4)。
-            let onDay = store.todos.filter { todo in
+            let onDay = todos.filter { todo in
                 guard let due = todo.dueDate else { return false }
                 return TodoSpan.covers(day: selectedDate, dueDate: due, eventEndDate: todo.eventEndDate, calendar: calendar)
             }
@@ -1297,7 +1337,7 @@ struct HomeView<Store: HomeTodoStore>: View {
         // 不随 calendarCacheStale 分叉(勾选/取消即时反映到圆环)。
         // 谓词与 HomeCalendarState init 分组共用(isLaterActiveTodo),单一来源防漂移。
         let laterCounts = HomeCalendarState.laterActiveCounts(
-            todos: store.todos,
+            todos: todos,
             deferredCompletionIDs: deferredCompletionIDs
         )
         total += laterCounts.total
@@ -1793,11 +1833,80 @@ struct HomeView<Store: HomeTodoStore>: View {
         HomeMonthHeaderView(
             state: state,
             onSelectDay: selectDay,
-            onDropTodo: { todoId, date in assignTodoToDate(todoId, date: date) },
+            onDropTodo: { todoId, date in moveTodo(todoId, toDay: date, toast: .pickedDate) },
             onShiftPeriod: { shiftPeriod(by: $0) },
             onOpenTodo: { selectedTodo = $0 },
+            barActions: monthGridBarActions,
             availableHeight: rowHeightBasis
         )
+        // id 带上事件条总数:冷启动时缓存可能晚到,数据落地后要再判一次。
+        .task(id: "\(state.visibleMonthAnchor.timeIntervalSince1970)-\(state.occurrencesByDay.count)") {
+            await showMonthBarLongPressHintIfNeeded(state: state)
+        }
+    }
+
+    /// 长按不容易被发现(2026-12 用户拍板加提示):月历上**第一次**出现可改期的过期任务时,
+    /// 轻提示一次「长按任务可以改期,或者不做了」,之后永不再出。
+    /// - 只看本月网格里今天之前、未完成、非重复的事件条(与长按菜单能改期的口径一致)。
+    /// - 等 1 秒再出:刚切到日历 tab 时让用户先看清网格;期间切走 / 已有别的提示就不出、下次再判。
+    private func showMonthBarLongPressHintIfNeeded(state: HomeCalendarState) async {
+        guard !monthBarLongPressHintShown else { return }
+        let today = semanticToday
+        let hasMovableOverdue = state.occurrencesByDay.values.contains { occurrences in
+            occurrences.contains { $0.occurrenceDate < today && HomeMonthGridButton.canMove($0) }
+        }
+        guard hasMovableOverdue else { return }
+        try? await Task.sleep(for: .seconds(1))
+        guard !Task.isCancelled,
+              !monthBarLongPressHintShown,
+              selectedBottomTab == .calendar,
+              !coordinator.showToast else { return }
+        monthBarLongPressHintShown = true
+        coordinator.showToast(message: String(localized: "home.hint.month_bar_long_press"), style: .info)
+    }
+
+    /// 月历事件条长按菜单与拖动的回调(2026-12)。「明天」= 语义今天 + 1,与列表卡片
+    /// 「移到明天」(相对选中日)不同,原因见 `MonthGridBarActions.moveToTomorrow`。
+    private var monthGridBarActions: MonthGridBarActions {
+        let today = semanticToday
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        return MonthGridBarActions(
+            today: today,
+            moveToToday: { moveTodo($0, toDay: today, toast: .today) },
+            moveToTomorrow: { moveTodo($0, toDay: tomorrow, toast: .tomorrow) },
+            pickDate: { datePickingTodo = $0 },
+            toggleComplete: { actions.toggleOccurrence($0) },
+            abandon: reviewStore == nil ? nil : { abandonTodo($0) }
+        )
+    }
+
+    /// 今日页过期汇总的数据(2026-12)。只在今日 tab 且选中日是今天时给;其余情况空数组 = 不显示横幅。
+    /// 没注入复盘 store 时也不显示:横幅点开的逐张处理卡堆靠它写库。
+    private var overdueTodosForList: [TodoItemData] {
+        let today = semanticToday
+        guard reviewStore != nil,
+              selectedBottomTab == .today,
+              calendar.isDate(selectedDate, inSameDayAs: today) else { return [] }
+        // 没做完的步骤第二天自动收回稍后,不算过期。
+        let visibleTodos = HomeCalendarState.removing(hiddenLaterStepIDs, from: store.todos)
+        return HomeCalendarState.overdueTodos(from: visibleTodos, today: today, calendar: calendar)
+    }
+
+    /// `monthHomeView` 容器的 a11y identifier。只含一个 a11y 子元素的 `.contain` 容器会被 SwiftUI
+    /// 并入该子元素,容器 identifier 盖掉子元素自己的(实测列表的 TodoList 被换成 MonthHomeView)。
+    /// 今日 tab 下不渲染月网格,容器只有「列表」或「错误态视图」这一个 a11y 子元素,所以这两种
+    /// 情况沿用子元素自己的 identifier;其余情况容器有多个子元素、不会并入(日历 tab 的
+    /// 网格/周条 + 列表或状态视图;今日 tab 的加载态是转圈 + 文案两个子元素),才是 MonthHomeView。
+    private var monthHomeContainerAccessibilityIdentifier: String {
+        guard selectedBottomTab == .today else { return "MonthHomeView" }
+        switch calendarLoadState {
+        case .success, .empty:
+            return HomeSelectedDayListView.listAccessibilityIdentifier
+        case .error:
+            return HomeCalendarErrorView.errorStateAccessibilityIdentifier
+        case .loading:
+            return "MonthHomeView"
+        }
     }
 
     private var monthHomeView: some View {
@@ -1808,7 +1917,8 @@ struct HomeView<Store: HomeTodoStore>: View {
             occurrencesByDay: monthOccurrences,
             completedUnscheduledByDay: completedUnscheduledByDay,
             calendar: calendar,
-            deferredCompletionIDs: deferredCompletionIDs
+            deferredCompletionIDs: deferredCompletionIDs,
+            hiddenIDs: hiddenLaterStepIDs
         )
         // 选中日在 42 格里的行索引(0-5),折叠时把选中周推到顶部。
         // 提到 GeometryReader 外:只依赖 visibleMonthAnchor / selectedDate,与 proxy.size 无关,
@@ -1964,7 +2074,10 @@ struct HomeView<Store: HomeTodoStore>: View {
                             onReorder: { ids in actions.reorderTodos(ids) },
                             reextractingTodoIDs: coordinator.reextractingTodoIDs,
                             pinnedTodoIDs: pinnedTodoIDs,
-                            pendingRevealIDs: Set(coordinator.pendingRevealTodoIDs)
+                            pendingRevealIDs: Set(coordinator.pendingRevealTodoIDs),
+                            overdueTodos: overdueTodosForList,
+                            onOpenOverdueCatchUp: { overdueCatchUpTodos = overdueTodosForList },
+                            laterSteps: laterStepActions
                         )
                         .frame(height: listHeight)
                         .opacity(isCalendarList ? collapseProgress : 1)
@@ -2137,7 +2250,11 @@ struct HomeView<Store: HomeTodoStore>: View {
         }
         .offset(y: listOffset)
         .opacity(listOpacity)
-        .accessibilityIdentifier("MonthHomeView")
+        // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+        // 必须排在上面 .accessibilityActions 之后:写在 .contain 之前的 a11y 修饰符照旧下发给
+        // 每个子元素(格子上才有「上个月/下个月」),写到之后只会落在容器上、子元素丢动作。
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(monthHomeContainerAccessibilityIdentifier)
         .task(id: CalendarRefreshKey(anchor: visibleMonthAnchor, todosRevision: store.todosRevision, revision: occurrenceRevision)) {
             // id 变化(todosRevision / occurrenceRevision / anchor 任一)→ 旧缓存已过期,标记 stale。
             // **不清空缓存**:列表在重查落回前继续用旧数据渲染,保住滚动位置、行不闪没
@@ -2932,38 +3049,278 @@ struct HomeView<Store: HomeTodoStore>: View {
         }
     }
 
-    /// 拖拽赋日期：从 Unscheduled 拖任务到日历格 → 设置 dueDate
-    private func assignTodoToDate(_ todoId: UUID, date: Date) {
-        guard let todo = store.todos.first(where: { $0.id == todoId }) else {
-            VoiceTodoLog.ui.warning("home.drag_assign.todo_not_found id=\(todoId.uuidString, privacy: .public)")
+    /// 改日期后的提示文案种类。
+    private enum RescheduleToast {
+        case today, tomorrow, pickedDate
+    }
+
+    /// 把任务挪到指定自然日(2026-12):月历长按「移到今天 / 移到明天 / 选日期…」与拖放到日期格共用。
+    ///
+    /// - 保留钟点(`TodoDueDateShifter.onDay`)和原 `timeBucket`;跨天事件整体平移、跨度不变
+    ///   (同 `moveTodoToTomorrow`)。清掉模糊时间提示(dueHint),免得「明天」之类的旧提示与新日期矛盾。
+    /// - 成功 toast 带「撤销」,点了恢复原来的日期 / 钟点 / 时段 / 提示 / 跨天结束日。
+    ///
+    /// 取代原 `assignTodoToDate`(拖放落点):那个强制清钟点、按工作集 `store.todos` 查找
+    /// (窗口外的任务会静默失败),也不平移跨天事件。抽屉里拖出来的任务本来就没有日期和钟点,
+    /// 换成这里后行为不变;新开放的「从月历事件条拖到另一天」需要保留钟点。
+    ///
+    /// **依赖契约**:与 `moveTodoToTomorrow` 相同(TodoDetailUpdate 里 title / detail / recurrenceRule
+    /// 显式传回原值,category / priority / reminderOffsetMinutes 传 nil = 保留)。
+    private func moveTodo(_ todoId: UUID, toDay day: Date, toast: RescheduleToast) {
+        // 工作集窗口化后用 findTodo 查库,以命中窗口外的项(月历显示的可能是窗口外的日子)
+        guard let todo = store.findTodo(by: todoId) else {
+            VoiceTodoLog.ui.warning("home.move_to_day.todo_not_found id=\(todoId.uuidString, privacy: .public)")
             return
         }
-        let day = calendar.startOfDay(for: date)
+        // 拖回原来那天(或选了原日期)= 什么都不做,不弹「已挪到」的误导提示。
+        if let due = todo.dueDate, calendar.isDate(due, inSameDayAs: day) { return }
+        let message: String
+        switch toast {
+        case .today:
+            message = String(format: String(localized: "home.moved_to_today"), todo.title)
+        case .tomorrow:
+            message = String(format: String(localized: "home.moved_to_tomorrow"), todo.title)
+        case .pickedDate:
+            message = String(format: String(localized: "home.assigned_to_date"),
+                             todo.title, TodoRelativeDateFormatter.format(calendar.startOfDay(for: day)))
+        }
         do {
-            try coordinator.updateTodoDetail(
-                todoId,
-                update: TodoDetailUpdate(
-                    title: todo.title,
-                    detail: todo.detail,
-                    category: nil,
-                    priority: nil,
-                    dueDate: day,
-                    hasDueTime: false,
-                    timeBucket: todo.timeBucket,
-                    // 空字符串会被规范化为 nil，确保旧 hint（如"明天"）不与新 dueDate 矛盾。
-                    dueHint: "",
-                    // 保留原重复规则：TodoDetailUpdate 是完整替换语义，传 nil 会清除规则。
-                    recurrenceRule: todo.recurrenceRule
-                )
-            )
+            try coordinator.updateTodoDetail(todoId, update: rescheduleUpdate(for: todo, toDay: day))
             occurrenceRevision += 1
             coordinator.showToast(
-                message: String(format: String(localized: "home.assigned_to_date"),
-                                todo.title, TodoRelativeDateFormatter.format(day)),
-                style: .success
+                message: message,
+                style: .success,
+                actionTitle: String(localized: "common.undo"),
+                action: { restoreSchedule(of: todo) }
             )
         } catch {
-            VoiceTodoLog.store.error("home.drag_assign.failed id=\(todoId.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            VoiceTodoLog.store.error("home.move_to_day.failed id=\(todoId.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+        }
+    }
+
+    /// 把 `todo` 挪到 `day` 的完整更新:保留钟点 / 时段 / 重复规则,跨天事件整体平移,清掉 dueHint。
+    private func rescheduleUpdate(for todo: TodoItemData, toDay day: Date) -> TodoDetailUpdate {
+        let newDueDate = TodoDueDateShifter.onDay(
+            day,
+            originalDue: todo.dueDate,
+            hasDueTime: todo.hasDueTime,
+            calendar: calendar
+        )
+        return TodoDetailUpdate(
+            title: todo.title,
+            detail: todo.detail,
+            category: nil,
+            priority: nil,
+            dueDate: newDueDate,
+            hasDueTime: todo.hasDueTime,
+            timeBucket: todo.timeBucket,
+            // 空字符串会被规范化为 nil，确保旧 hint（如"明天"）不与新 dueDate 矛盾。
+            dueHint: "",
+            // 保留原重复规则：TodoDetailUpdate 是完整替换语义，传 nil 会清除规则。
+            // (月历菜单 / 拖动都不处理重复任务;抽屉拖放沿用原语义。)
+            recurrenceRule: todo.recurrenceRule,
+            eventEndDate: todo.dueDate.flatMap { originalDue in
+                TodoSpan.shiftedEnd(
+                    originalDue: originalDue,
+                    originalEnd: todo.eventEndDate,
+                    newDue: newDueDate,
+                    calendar: calendar
+                )
+            }
+        )
+    }
+
+    // MARK: - 稍后大任务,一次只拿一步(docs/later-one-step-task.md)
+
+    /// 原任务和拿出来的那一步只露一个。列表、月历格子、进度条、过期汇总共用。
+    private var hiddenLaterStepIDs: Set<UUID> {
+        LaterSteps.hiddenIDs(
+            in: store.todos,
+            today: semanticToday,
+            stillInPlace: deferredCompletionIDs,
+            calendar: calendar
+        )
+    }
+
+    private var laterStepActions: LaterStepActions? {
+        guard reviewStore != nil else { return nil }
+        return LaterStepActions(
+            session: laterStepSession,
+            badges: LaterSteps.badges(in: store.todos),
+            toggle: { toggleLaterSteps(of: $0) },
+            split: { splitLaterTodo($0, wantsAlternative: $1) },
+            take: { takeLaterStep(at: $1, of: $0) },
+            moveToToday: { todo in
+                laterStepSession.close()
+                moveTodo(todo.id, toDay: semanticToday, toast: .today)
+            }
+        )
+    }
+
+    private func toggleLaterSteps(of todo: TodoItemData) {
+        if laterStepSession.openID == todo.id {
+            laterStepSession.close()
+        } else if let plan = LaterStepPlan(raw: todo.stepPlanRaw), plan.isSmall || plan.nextIndex != nil {
+            // 拆过的直接用,不再调用 AI。
+            laterStepSession.open(todo.id, selecting: plan.nextIndex ?? 0)
+        } else {
+            splitLaterTodo(todo, wantsAlternative: false)
+        }
+    }
+
+    private func splitLaterTodo(_ todo: TodoItemData, wantsAlternative: Bool) {
+        guard let reviewStore else { return }
+        laterStepSession.load(todo.id) {
+            guard await coordinator.ensureAIConsent() else { return false }
+            guard let splitter = coordinator.reviewSplitter else {
+                throw VoiceTodoError.apiResponseInvalid("splitter not injected")
+            }
+            let titles = try await splitter.splitSteps(
+                for: todo.title,
+                locale: Locale(identifier: todo.localeIdentifier ?? Locale.current.identifier),
+                wantsAlternative: wantsAlternative,
+                allowsSingleStep: !wantsAlternative
+            )
+            try Task.checkCancellation()
+
+            // 换一批等于重来:上一批手上没做完的那步先删掉(连同系统日历事件)。
+            let oldPlan = LaterStepPlan(raw: store.findTodo(by: todo.id)?.stepPlanRaw)
+            for step in oldPlan?.steps ?? [] {
+                if let task = openTask(of: step) { try coordinator.deleteTodo(task.id) }
+            }
+            let plan = titles.count == 1
+                ? LaterStepPlan(steps: [], isSmall: true)
+                : LaterStepPlan(steps: titles.map { LaterStep(title: $0) })
+            try reviewStore.saveStepPlan(plan, for: todo.id)
+            return true
+        }
+    }
+
+    private func takeLaterStep(at index: Int, of todo: TodoItemData) {
+        guard let reviewStore,
+              let plan = LaterStepPlan(raw: todo.stepPlanRaw),
+              plan.steps.indices.contains(index) else { return }
+        // 上次没做完收回的那一步接着用原来的任务,改过的标题和备注都还在。
+        let existing = openTask(of: plan.steps[index])
+        do {
+            if let existing {
+                try updateStepTask(existing, update: rescheduleUpdate(for: existing, toDay: semanticToday))
+            }
+            let taken = try reviewStore.takeStep(at: index, of: todo.id, on: semanticToday)
+            laterStepSession.close()
+            occurrenceRevision += 1
+            WidgetReloadCoalescer.scheduleReload()
+
+            let remaining = plan.steps.count - plan.doneCount - 1
+            coordinator.showToast(
+                message: remaining > 0
+                    ? String(format: String(localized: "later.step.taken"), remaining)
+                    : String(localized: "later.step.taken_last"),
+                style: .success,
+                actionTitle: String(localized: "common.undo"),
+                action: { undoTakeLaterStep(taken, movedTask: existing) }
+            )
+        } catch {
+            VoiceTodoLog.store.error("home.later_step.take_failed id=\(todo.id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+        }
+    }
+
+    private func undoTakeLaterStep(_ taken: TakenLaterStep, movedTask: TodoItemData?) {
+        // 提示还在的时候已经把这一步勾掉了:进度是真的,不撤。
+        guard let reviewStore, store.findTodo(by: taken.taskID)?.isCompleted != true else { return }
+        do {
+            try reviewStore.undoTakeStep(taken)
+            occurrenceRevision += 1
+            WidgetReloadCoalescer.scheduleReload()
+        } catch {
+            VoiceTodoLog.store.error("home.later_step.undo_failed id=\(taken.parentID.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+            return
+        }
+        guard let movedTask else { return }
+        restoreSchedule(of: movedTask) { try updateStepTask(movedTask, update: $0) }
+    }
+
+    /// 步骤不写进系统日历:本来没有日历事件的只写库,不走 `coordinator.updateTodoDetail`
+    /// (开着日历同步时它会补建事件)。已经有事件的照常同步。
+    private func updateStepTask(_ task: TodoItemData, update: TodoDetailUpdate) throws {
+        if task.systemCalendarEventIdentifier != nil {
+            try coordinator.updateTodoDetail(task.id, update: update)
+        } else {
+            try reviewStore?.updateFull(task.id, update: update)
+            WidgetReloadCoalescer.scheduleReload()
+        }
+    }
+
+    /// 这一步手上还没做完的任务。
+    private func openTask(of step: LaterStep) -> TodoItemData? {
+        guard !step.isDone, let id = step.taskID, let task = store.findTodo(by: id),
+              !task.isCompleted, task.abandonedAt == nil else { return nil }
+        return task
+    }
+
+    /// 月历长按「不做了」(2026-12):划掉,不是删除——与复盘卡片「不做了」同一个写库口径
+    /// (`abandon` 写 abandonedAt,仍计入完成率分母)。toast 带「撤销」= `unabandon`。
+    private func abandonTodo(_ id: UUID) {
+        guard let reviewStore, let todo = store.findTodo(by: id) else { return }
+        do {
+            try reviewStore.abandon(id)
+            occurrenceRevision += 1
+            coordinator.showToast(
+                message: String(format: String(localized: "home.abandoned"), todo.title),
+                style: .success,
+                actionTitle: String(localized: "common.undo"),
+                action: {
+                    do {
+                        try reviewStore.unabandon(id)
+                        occurrenceRevision += 1
+                    } catch {
+                        VoiceTodoLog.store.error("home.unabandon.failed id=\(id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+                        coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+                    }
+                }
+            )
+        } catch {
+            VoiceTodoLog.store.error("home.abandon.failed id=\(id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+        }
+    }
+
+    /// `moveTodo` 的「撤销」:把日期相关字段恢复成挪动前的快照。
+    /// 标题 / 备注 / 重复规则取**当前**值(toast 存续期间用户若改了标题,不被快照覆盖)。
+    /// - Parameter write: 写库方式,默认走 `coordinator.updateTodoDetail`(同步系统日历)。
+    private func restoreSchedule(
+        of snapshot: TodoItemData,
+        write: ((TodoDetailUpdate) throws -> Void)? = nil
+    ) {
+        guard let current = store.findTodo(by: snapshot.id) else {
+            VoiceTodoLog.ui.warning("home.move_to_day.undo_not_found id=\(snapshot.id.uuidString, privacy: .public)")
+            return
+        }
+        let update = TodoDetailUpdate(
+            title: current.title,
+            detail: current.detail,
+            category: nil,
+            priority: nil,
+            dueDate: snapshot.dueDate,
+            hasDueTime: snapshot.hasDueTime,
+            timeBucket: snapshot.timeBucket,
+            // 原来没有提示时传空串(= 清除),保持挪动后已清掉的状态。
+            dueHint: snapshot.dueHint ?? "",
+            recurrenceRule: current.recurrenceRule,
+            eventEndDate: snapshot.eventEndDate
+        )
+        do {
+            if let write {
+                try write(update)
+            } else {
+                try coordinator.updateTodoDetail(snapshot.id, update: update)
+            }
+            occurrenceRevision += 1
+        } catch {
+            VoiceTodoLog.store.error("home.move_to_day.undo_failed id=\(snapshot.id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
             coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
         }
     }
@@ -3017,7 +3374,7 @@ struct HomeView<Store: HomeTodoStore>: View {
     /// drawer → timeline bucket slot 拖拽落点:把 unscheduled 任务排到选中日的某 bucket。
     /// 写 `dueDate=选中日(00:00) + hasDueTime=false + timeBucket=bucket`,
     /// `TimeBucketResolver` 走 explicitBucket 分支派生(覆盖原 bucket)。
-    /// 跟 `assignTodoToDate`(用原 timeBucket)语义不同,不能共用。
+    /// 跟 `moveTodo(_:toDay:toast:)`(用原 timeBucket、保留钟点)语义不同,不能共用。
     private func assignTodoToBucket(_ todoId: UUID, bucket: TimeBucket) {
         // 工作集窗口化后用 findTodo 查库,以命中窗口外的项
         guard let todo = store.findTodo(by: todoId) else {

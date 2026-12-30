@@ -264,13 +264,20 @@ final class TodoStore:
         VoiceTodoLog.store.info("store.toggle.diag_enter id=\(id.uuidString, privacy: .public) titleChars=\(titleForDiag.count) titlePreview=\(String(titleForDiag.prefix(40)), privacy: .public)")
         #endif
         let todoItem = try findTodoItem(by: id)
+        let now = Date()
 
         todoItem.isCompleted.toggle()
-        todoItem.completedAt = todoItem.isCompleted ? Date() : nil
+        todoItem.completedAt = todoItem.isCompleted ? now : nil
+        let changedOthers = try linkingLaterSteps {
+            try LaterStepLinkage.completionDidChange(of: todoItem, at: now, in: modelContext)
+        }
 
         try saveOrRollback()
-        // 增量更新：修改对应条目
-        if let index = todos.firstIndex(where: { $0.id == id }) {
+        if changedOthers {
+            // 原任务的进度 / 完成状态也变了,只更新被点的那一行不够。
+            refreshTodos()
+        } else if let index = todos.firstIndex(where: { $0.id == id }) {
+            // 增量更新：修改对应条目
             todos[index] = todoItem.toData()
         }
         #if DEBUG
@@ -287,11 +294,18 @@ final class TodoStore:
         let todoItem = try findTodoItem(by: id)
 
         try deleteCompletions(for: id)
+        let closedSteps = try linkingLaterSteps {
+            try LaterStepLinkage.closeOpenSteps(of: todoItem, in: modelContext)
+        }
         modelContext.delete(todoItem)
 
         try saveOrRollback()
-        // 增量更新：移除对应条目
-        todos.removeAll { $0.id == id }
+        if closedSteps {
+            refreshTodos()
+        } else {
+            // 增量更新：移除对应条目
+            todos.removeAll { $0.id == id }
+        }
         VoiceTodoLog.store.info("store.delete.success id=\(id.uuidString, privacy: .public) total=\(self.todos.count) durationMS=\(VoiceTodoLog.durationMS(since: startedAt))")
     }
 
@@ -329,6 +343,8 @@ final class TodoStore:
         if let priority = update.priority { todoItem.priority = priority }
         // dueDate 始终覆盖——nil = 清除日期（详情页 "Remove date" 用）
         todoItem.dueDate = update.dueDate
+        // 刚放进稍后,从现在起算放了几天。
+        if oldDueDate != nil, update.dueDate == nil { todoItem.laterSince = Date() }
         todoItem.hasDueTime = update.hasDueTime
         todoItem.timeBucket = update.timeBucket
         // 提醒提前量三态应用(TodoDetailUpdate doc 注释契约):
@@ -415,6 +431,7 @@ final class TodoStore:
         let abandonedAt = Date()
         todoItem.abandonedAt = abandonedAt
         taskEventRecorder.recordAbandoned(todoId: id, at: abandonedAt, origin: .review)
+        _ = try linkingLaterSteps { try LaterStepLinkage.closeOpenSteps(of: todoItem, in: modelContext) }
 
         try saveOrRollback()
         // 工作集谓词含 abandonedAt == nil,划掉后条目要出工作集 → 全量刷新
@@ -629,11 +646,101 @@ final class TodoStore:
         }
         parent.abandonedAt = Date()
         taskEventRecorder.recordSplit(todoId: id, origin: .review)
+        _ = try linkingLaterSteps { try LaterStepLinkage.closeOpenSteps(of: parent, in: modelContext) }
 
         try saveOrRollback()
         // 子任务 insert + 原任务出工作集 → 全量刷新(与 abandon 同模式)。
         refreshTodos()
         VoiceTodoLog.store.info("store.split.success id=\(id.uuidString, privacy: .public) childCount=\(children.count) durationMS=\(VoiceTodoLog.durationMS(since: startedAt))")
+    }
+
+    // MARK: - 稍后大任务一次只拿一步(LaterStepWriting)
+
+    func saveStepPlan(_ plan: LaterStepPlan, for id: UUID) throws {
+        let todoItem = try findTodoItem(by: id)
+        todoItem.stepPlanRaw = try plan.encoded()
+        try saveOrRollback()
+        if let index = todos.firstIndex(where: { $0.id == id }) {
+            todos[index] = todoItem.toData()
+        }
+        VoiceTodoLog.store.info("store.later_step.plan_saved id=\(id.uuidString, privacy: .public) steps=\(plan.steps.count) small=\(plan.isSmall)")
+    }
+
+    func takeStep(at index: Int, of parentID: UUID, on day: Date) throws -> TakenLaterStep {
+        let parent = try findTodoItem(by: parentID)
+        guard let originalRaw = parent.stepPlanRaw,
+              var plan = LaterStepPlan(raw: originalRaw),
+              plan.steps.indices.contains(index),
+              !plan.steps[index].isDone else {
+            VoiceTodoLog.store.error("store.later_step.take_invalid id=\(parentID.uuidString, privacy: .public) index=\(index)")
+            throw VoiceTodoError.todoNotFound(parentID)
+        }
+
+        let step = plan.steps[index]
+        let taskID: UUID
+        let isNewTask: Bool
+        if let existing = try step.taskID.flatMap({ try existingTodoItem(by: $0) }),
+           !existing.isCompleted, existing.abandonedAt == nil {
+            taskID = existing.id
+            isNewTask = false
+        } else {
+            let sortOrder = try nextSortOrderForNewItem()
+            let task = TodoItem.from(TodoItemData(
+                title: step.title,
+                dueDate: Calendar.current.startOfDay(for: day),
+                priority: parent.priority,
+                category: parent.category,
+                localeIdentifier: parent.localeIdentifier,
+                parentTodoId: parentID
+            ))
+            task.sortOrder = sortOrder
+            modelContext.insert(task)
+            taskID = task.id
+            isNewTask = true
+        }
+
+        let taken = TakenLaterStep(
+            parentID: parentID,
+            taskID: taskID,
+            isNewTask: isNewTask,
+            originalPlanRaw: originalRaw,
+            originalLaterSince: parent.laterSince
+        )
+        plan.take(stepAt: index, as: taskID)
+        try linkingLaterSteps { parent.stepPlanRaw = try plan.encoded() }
+        parent.laterSince = Date()
+
+        try saveOrRollback()
+        refreshTodos()
+        VoiceTodoLog.store.info("store.later_step.taken id=\(parentID.uuidString, privacy: .public) isNewTask=\(isNewTask)")
+        return taken
+    }
+
+    func undoTakeStep(_ taken: TakenLaterStep) throws {
+        let task = try existingTodoItem(by: taken.taskID)
+        // 已经勾掉了:进度是真的,不能撤。
+        if task?.isCompleted == true { return }
+
+        let parent = try findTodoItem(by: taken.parentID)
+        parent.stepPlanRaw = taken.originalPlanRaw
+        parent.laterSince = taken.originalLaterSince
+        if taken.isNewTask, let task { modelContext.delete(task) }
+
+        try saveOrRollback()
+        refreshTodos()
+        VoiceTodoLog.store.info("store.later_step.take_undone id=\(taken.parentID.uuidString, privacy: .public)")
+    }
+
+    /// 联动中途失败时先回滚:主操作已经改了内存里的条目,不能留到下一次保存。
+    private func linkingLaterSteps<T>(_ body: () throws -> T) throws -> T {
+        do {
+            return try body()
+        } catch {
+            VoiceTodoLog.store.error("store.later_step.link_failed error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            modelContext.rollback()
+            refreshTodos()
+            throw VoiceTodoError.wrapStorage(error, for: .write)
+        }
     }
 
     /// 区间内完成的「无安排」任务(供首页「已完成」分区按需加载工作集外的历史数据)。

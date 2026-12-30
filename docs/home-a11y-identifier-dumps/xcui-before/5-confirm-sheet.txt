@@ -1,0 +1,50 @@
+Element subtree:
+ →Application, pid: 37893, label: 'VoiceTodo'
+    Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+      Other, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: '关闭弹出式窗口'
+          Other, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, {{0.0, 0.0}, {402.0, 874.0}}
+              StaticText, {{20.0, 78.8}, {42.3, 26.3}}, identifier: 'HomeRootView', label: '12月'
+              Button, {{338.0, 70.0}, {44.0, 44.0}}, identifier: 'HomeRootView', label: '设置'
+              Button, {{20.0, 126.0}, {28.0, 24.0}}, identifier: 'HomeRootView', label: '今日'
+              Button, {{68.0, 126.0}, {28.0, 24.0}}, identifier: 'HomeRootView', label: '日历', Selected
+              Button, {{297.3, 122.0}, {84.7, 32.0}}, identifier: 'HomeRootView', label: '0/1 已完成'
+                Button, {{297.3, 122.0}, {84.7, 32.0}}, label: '0 / 1'
+              Other, {{0.0, 62.0}, {402.0, 778.0}}, identifier: 'HomeRootView'
+              Button, {{157.0, 736.0}, {88.0, 88.0}}, identifier: 'HomeRootView', label: '录音添加待办', Disabled
+      Other, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, {{-402.0, -874.0}, {1206.0, 2622.0}}, identifier: 'PopoverDismissRegion', label: '关闭弹出式窗口'
+        Other, {{8.0, 544.7}, {386.0, 321.3}}
+          Button, {{164.5, 539.9}, {73.0, 24.0}}, label: '表单控制柄', value: 半屏
+          Other, {{8.0, 544.7}, {386.0, 321.3}}
+            Other, {{8.0, 544.7}, {386.0, 321.3}}
+              Other, {{8.0, 544.7}, {386.0, 321.3}}
+                Other, {{8.0, 544.7}, {386.0, 321.3}}
+                  Button, {{23.4, 556.2}, {148.8, 42.2}}, identifier: 'ConfirmSheet', label: '取消'
+                  Button, {{179.9, 556.2}, {42.2, 42.2}}, identifier: 'ConfirmSheet', label: '提醒'
+                  Button, {{306.6, 559.7}, {72.0, 35.2}}, identifier: 'ConfirmSheet', label: '添加 1'
+                  ScrollView, {{8.0, 598.4}, {386.0, 267.6}}, identifier: 'ConfirmSheet'
+                    Other, {{8.0, 598.4}, {386.0, 190.8}}
+                      StaticText, {{23.4, 609.9}, {45.8, 14.7}}, label: '语音原文'
+                      StaticText, {{23.4, 632.4}, {67.2, 18.6}}, identifier: 'TranscriptArea', label: '明天去银行'
+                      Button, {{98.3, 632.4}, {25.0, 17.3}}, identifier: 'TranscriptExpandToggle', label: '展开'
+                      StaticText, {{23.4, 670.1}, {355.3, 16.0}}, identifier: 'ExtractedTodoList', label: '待安排'
+                      StaticText, {{41.6, 716.8}, {25.0, 25.3}}, identifier: 'ExtractedTodoList', label: '💰'
+                      StaticText, {{81.0, 709.2}, {42.9, 17.3}}, identifier: 'ExtractedTodoList', label: '去银行'
+                      Image, {{89.6, 735.4}, {9.6, 9.6}}, identifier: 'ExtractedTodoList', label: '时钟'
+                      StaticText, {{104.0, 733.2}, {23.0, 13.8}}, identifier: 'ExtractedTodoList', label: '明天'
+                      Button, {{336.4, 716.2}, {26.9, 26.9}}, identifier: 'ExtractedTodoList', label: '删除'
+                    Other, {{362.3, 598.4}, {28.8, 215.9}}, label: '垂直滚动条, 1页', value: 0%
+                      Other, {{388.2, 645.5}, {2.9, 165.8}}
+                    Other, {{362.3, 598.4}, {28.8, 215.9}}, label: '垂直滚动条, 1页', value: 0%
+                      Other, {{388.2, 645.5}, {2.9, 165.8}}
+          Other, {{8.0, 544.7}, {386.0, 321.3}}
+            Other, {{8.0, 544.7}, {386.0, 321.3}}
+              Other, {{8.0, 544.7}, {386.0, 321.3}}
+                Other, {{8.0, 544.7}, {386.0, 321.3}}
+                  Other, {{8.0, 544.7}, {386.0, 321.3}}
+                    Other, {{8.0, 544.7}, {386.0, 301.5}}
+                Other, {{8.0, 544.7}, {386.0, 321.3}}
+                  Other, {{8.0, 544.7}, {386.0, 301.5}}

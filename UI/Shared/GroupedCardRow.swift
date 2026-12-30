@@ -52,6 +52,33 @@ enum GroupedRowHeight {
     case subhead
 }
 
+/// 本行在哪个分区的第几行。滑开时用来找上下两行。
+struct GroupedCardSlot: Equatable {
+    let section: String
+    let index: Int
+}
+
+/// 整个列表共用:哪一行正被滑开。挂在 List 的 environment 上,由行底写入,邻行读取。
+@MainActor
+@Observable
+final class GroupedCardSwipeState {
+    struct OpenRow: Equatable {
+        /// 行底自己的标识。行号会随增删变化,收回时靠它认人。
+        let owner: UUID
+        let slot: GroupedCardSlot
+        /// true = 往右滑,空位在左边。
+        let opensLeft: Bool
+    }
+
+    var openRow: OpenRow?
+}
+
+/// 行底读横向位移用的坐标系名。挂在 List 上。
+/// 不用 `.global`:整页横移时所有行都会被当成滑开。
+enum GroupedCardListSpace {
+    static let name = "GroupedCardList"
+}
+
 extension View {
     /// 把本行渲染成分组卡片的一段。
     ///
@@ -62,18 +89,21 @@ extension View {
     ///   - showsHairline: 底部发丝线。默认按 `position` 自动决定(最后一行不画);
     ///     传 false 可强制关掉——下一行是 tier 灰条时用,灰条本身已经是分隔带,
     ///     再叠一条线会显脏。
+    ///   - slot: 分区和行号。传了才能在相邻行滑开时把朝着空位的角变圆。
     func groupedCardRow(
         _ position: GroupedRowPosition,
         height: GroupedRowHeight = .compact,
         fill: Color? = nil,
-        showsHairline: Bool = true
+        showsHairline: Bool = true,
+        slot: GroupedCardSlot? = nil
     ) -> some View {
         modifier(
             GroupedCardRowModifier(
                 position: position,
                 height: height,
                 fill: fill,
-                showsHairline: showsHairline
+                showsHairline: showsHairline,
+                slot: slot
             )
         )
     }
@@ -84,6 +114,7 @@ private struct GroupedCardRowModifier: ViewModifier {
     let height: GroupedRowHeight
     let fill: Color?
     let showsHairline: Bool
+    let slot: GroupedCardSlot?
 
     @ScaledMetric(relativeTo: .body) private var compactHeight: CGFloat = WarmSize.rowCompact
     @ScaledMetric(relativeTo: .body) private var tallHeight: CGFloat = WarmSize.rowTall
@@ -97,8 +128,6 @@ private struct GroupedCardRowModifier: ViewModifier {
         case .subhead: return subheadHeight
         }
     }
-
-    private var cornerRadius: CGFloat { WarmRadius.section }
 
     func body(content: Content) -> some View {
         content
@@ -122,15 +151,73 @@ private struct GroupedCardRowModifier: ViewModifier {
             // 系统线的 inset 只能靠 alignmentGuide 调,且不跟随卡片圆角收口。
             .listRowSeparator(.hidden)
             .listRowBackground(
-                UnevenRoundedRectangle(
-                    topLeadingRadius: position.isTop ? cornerRadius : 0,
-                    bottomLeadingRadius: position.isBottom ? cornerRadius : 0,
-                    bottomTrailingRadius: position.isBottom ? cornerRadius : 0,
-                    topTrailingRadius: position.isTop ? cornerRadius : 0
+                GroupedCardRowBackground(
+                    position: position,
+                    fill: fill ?? WarmTheme.cardBackground,
+                    slot: slot
                 )
-                .fill(fill ?? WarmTheme.cardBackground)
-                .padding(.horizontal, WarmSpacing.lg)
             )
+    }
+}
+
+/// 行底。左滑或右滑时把圆角补上:滑开的行四个角都圆,上下两行只圆朝着空位的那个角。
+///
+/// 滑开状态只放在行底里,滑动途中不重画整行。量不到位移时一直是普通卡片的样子,不影响滑动。
+private struct GroupedCardRowBackground: View {
+    let position: GroupedRowPosition
+    let fill: Color
+    let slot: GroupedCardSlot?
+
+    @Environment(GroupedCardSwipeState.self) private var swipeState: GroupedCardSwipeState?
+    @State private var ownerID = UUID()
+
+    private var corners: RectangleCornerRadii {
+        let radius = WarmRadius.section
+        var topLeft = position.isTop
+        var topRight = position.isTop
+        var bottomLeft = position.isBottom
+        var bottomRight = position.isBottom
+
+        if let slot, let openRow = swipeState?.openRow, openRow.slot.section == slot.section {
+            if openRow.owner == ownerID {
+                return RectangleCornerRadii(topLeading: radius, bottomLeading: radius, bottomTrailing: radius, topTrailing: radius)
+            }
+            if openRow.slot.index == slot.index + 1 {
+                if openRow.opensLeft { bottomLeft = true } else { bottomRight = true }
+            } else if openRow.slot.index == slot.index - 1 {
+                if openRow.opensLeft { topLeft = true } else { topRight = true }
+            }
+        }
+        return RectangleCornerRadii(
+            topLeading: topLeft ? radius : 0,
+            bottomLeading: bottomLeft ? radius : 0,
+            bottomTrailing: bottomRight ? radius : 0,
+            topTrailing: topRight ? radius : 0
+        )
+    }
+
+    var body: some View {
+        UnevenRoundedRectangle(cornerRadii: corners)
+            .fill(fill)
+            .animation(.easeOut(duration: 0.2), value: corners)
+            .padding(.horizontal, WarmSpacing.lg)
+            // 只报方向(-1 / 0 / 1),滑动途中位置一直变也只触发一次。
+            .onGeometryChange(for: Int.self) { proxy in
+                let offset = proxy.frame(in: .named(GroupedCardListSpace.name)).minX
+                return abs(offset) < 1 ? 0 : (offset > 0 ? 1 : -1)
+            } action: { direction in
+                updateOpenRow(direction: direction)
+            }
+            .onDisappear { updateOpenRow(direction: 0) }
+    }
+
+    private func updateOpenRow(direction: Int) {
+        guard let swipeState else { return }
+        if direction != 0, let slot {
+            swipeState.openRow = GroupedCardSwipeState.OpenRow(owner: ownerID, slot: slot, opensLeft: direction > 0)
+        } else if swipeState.openRow?.owner == ownerID {
+            swipeState.openRow = nil
+        }
     }
 }
 

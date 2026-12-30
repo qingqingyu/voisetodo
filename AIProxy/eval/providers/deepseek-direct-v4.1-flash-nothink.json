@@ -1,0 +1,7 @@
+{
+  "type": "openai",
+  "url": "https://api.deepseek.com/chat/completions",
+  "model": "deepseek-flash",
+  "extraBody": { "thinking": { "type": "disabled" } },
+  "timeoutMs": 50000
+}

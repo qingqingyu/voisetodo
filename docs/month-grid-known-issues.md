@@ -1,6 +1,6 @@
 # 月网格（grid + 月视图）已知问题
 
-> 状态：**两项均已实施**。本文档保留为设计决策 + 实施记录。
+> 状态：问题 1、2 **已实施**，本文档保留为设计决策 + 实施记录；问题 3 **未修**（下次动月历网格时一起做）；问题 4 **不修**（测试工具问题，真机正常）。
 > 问题 1 落点：`UI/Home/HomeMonthHeaderView.swift` 的 `allocateRowHeights` 新增 Pass 3a / Pass 3b / Pass 4（slack 优先分给有真实隐藏事件的周 + 按真实行高回补 shown，`:437` 用 `precondition` 守护不变量）。
 > 问题 2 落点：`UI/Home/HomeMonthGridButton.swift:162` 加 `.strikethrough(occurrence.isCompleted, color: WarmTheme.textMuted)`（采用文档「首选：加删除线」方案）。
 > 相关文件：`UI/Home/HomeMonthHeaderView.swift`、`UI/Home/HomeMonthGridButton.swift`
@@ -165,3 +165,76 @@ let tx = occurrence.isCompleted ? WarmTheme.textMuted : categoryTx
 - 灰度模式（辅助功能 → 色彩滤镜）下确认仍可区分
 - 确认删除线未破坏 2 行截断（`lineLimit(2)` + `truncationMode(.tail)`）
 - 确认排序逻辑（未完成在前）未受影响
+
+---
+
+## 问题 3：展开态网格底部约 12pt 没用上
+
+> 状态：**未修**。2026-12 头部压缩改造时发现（`docs/home-header-compact-results.md` §6 第 6 条）。
+> 用户 2026-12-09 决定：不单独开任务，下次动月历网格时一起做。
+
+### 现象
+
+日历 tab 展开态，月历末行底边到录音按钮顶边实测约 **31.7pt**。按设计应是 **20pt**：
+网格底边到按钮顶边留 8pt（`gridBottomGap`），加上网格自身 12pt 下内边距。
+多出来的约 12pt 是空白。
+
+### 根因
+
+行高分配器的预算是 `availableHeight − calendarFixedSectionHeight`（`HomeMonthHeaderView.swift:57`），
+`calendarFixedSectionHeight` 写死 48（`:152`）。实际固定段只有约 36.3pt：
+上内边距 4 + 星期行 12.3（默认字号）+ VStack 间距 8 + 下内边距 12。
+多预留的约 11.7pt 不分给任何一行，留在网格底部。
+
+改前这段空白混在 5% 比例留白里看不出来。头部压缩改造去掉比例留白后，它就成了按钮上方看得见的空白。
+
+### 收益
+
+各机型分给网格各行的总高度多约 12pt（17 Pro 网格容器 582pt，约多 2%；容器本身高度不变）。
+一条事件条高 24pt（`gridBarHeight`），12pt 一般不够多显示一条，
+主要效果是按钮上方的空白从约 32pt 缩到约 20pt。
+
+### 修复建议
+
+- **不要直接把 48 改小。** 这个常量还有两处在用：
+  - `collapsedCalendarHeight`（`:287`）：收起高度 = 48 + 80 = 128。用户 2026-12-02 拍板收起后保持不变。
+  - `dayRowHeight`（`:540`）：算出的名义行高决定折叠动画的行距（`HomeView.swift:1824-1847`）。
+
+  只改展开态预算（`:57`），另两处不动。
+- **星期行的高度要按实际字号算，不能写死 36。** 星期行跟着动态字号变高（`WarmFont` 用 `relativeTo:`），
+  现在这 12pt 碰巧也给大字号留了余量。可以用 `@ScaledMetric` 或实测高度；
+  写死的话，大字号下网格会被挤到按钮后面。
+- **保留网格 12pt 下内边距。** 录音按钮光晕的上半圈会越出按钮顶边 16pt，
+  以约 0.22 透明度盖到网格容器底部 8pt。现在这 8pt 落在下内边距里，末行内容碰不到
+  （见 `calendarBottomReserve` 注释）。收掉下内边距，光晕就会盖到末行。
+
+### 验证
+
+- SE / 17 Pro / Pro Max 默认字号：末行底边到按钮顶边 ≈ 20pt。
+- AX3 字号：星期行和末行都不被按钮或光晕挡住。
+- 收起态不变：Pro Max 周条图例底边到列表顶边仍是 23.3pt。
+- 用 `HEADER_COMPACT_SHOTS=1` 重跑头部压缩的截图验收套件，和 `docs/home-header-compact-shots/after/` 对比。
+
+---
+
+## 问题 4：UI 测试里点有事件条的格子选不中这一天
+
+> 状态：**不修**。2026-12 头部压缩改造的截图验收时发现（`docs/home-header-compact-results.md` §6 第 8 条）。
+> 用户 2026-12-09 确认：真机上手指点有任务的日子，能正常选中。
+
+### 现象
+
+XCUITest 用坐标合成点击有事件条的格子，点日期数字、格子底部空白、顶边、正中，
+都不会选中这一天；只有没有待办的空格子能被点中。
+改前改后表现一致，`HomeMonthGridButton` 在这次改造里没改过。
+
+### 判断
+
+真机正常，所以不是产品 bug。问题出在合成点击和格子结构之间：
+外层是选日子的格子 Button，里面嵌着打开详情的事件条 Button。
+
+### 写 UI 测试时注意
+
+- 需要点选某一天时，选没有待办的日子。
+- "有任务的日子能不能点选中"只能在真机上验证，不要写成依赖合成点击的断言。
+- 如果以后真机上也复现，再按真 bug 另开任务。排查方向是外层格子 Button 和事件条 Button 的手势优先级。

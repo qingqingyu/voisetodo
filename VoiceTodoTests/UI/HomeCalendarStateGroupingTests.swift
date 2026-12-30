@@ -27,6 +27,44 @@ final class HomeCalendarStateGroupingTests: XCTestCase {
         try super.tearDownWithError()
     }
 
+    // MARK: - 稍后大任务只露一步
+
+    /// 该藏的条目在列表和月历格子里都不出现(有日期的行来自月历缓存,不是 todos)。
+    func testHiddenLaterStepsAppearNowhere() throws {
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: today))
+        var step = makeTodo(title: "过期的一步", dueDate: yesterday)
+        var parent = makeTodo(title: "大任务", dueDate: nil)
+        step.parentTodoId = parent.id
+        parent.stepPlanRaw = try LaterStepPlan(steps: [LaterStep(title: "过期的一步", taskID: step.id)]).encoded()
+
+        func state(today: Date) -> HomeCalendarState {
+            HomeCalendarState.makeForTests(
+                todos: [parent, step],
+                selectedDate: yesterday,
+                occurrencesByDay: [
+                    TodoOccurrenceData.dayKey(for: yesterday, calendar: calendar): [
+                        TodoOccurrenceData(todo: step, occurrenceDate: yesterday, isCompleted: false)
+                    ]
+                ],
+                calendar: calendar,
+                now: today,
+                hiddenIDs: LaterSteps.hiddenIDs(in: [parent, step], today: today, calendar: calendar)
+            )
+        }
+
+        // 那一步当天:露步骤,藏原任务。
+        let sameDay = state(today: yesterday)
+        XCTAssertEqual(sameDay.uncompletedOccurrences.map(\.todo.id), [step.id])
+        XCTAssertTrue(sameDay.unscheduledTodos.isEmpty)
+        XCTAssertFalse(sameDay.occurrencesByDay.values.joined().contains { $0.todo.id == parent.id })
+
+        // 第二天:步骤收回,原任务回来。
+        let nextDay = state(today: today)
+        XCTAssertTrue(nextDay.uncompletedOccurrences.isEmpty)
+        XCTAssertEqual(nextDay.unscheduledTodos.map(\.id), [parent.id])
+        XCTAssertFalse(nextDay.occurrencesByDay.values.joined().contains { $0.todo.id == step.id })
+    }
+
     // MARK: - 分组不再撒谎
 
     /// timeBucket=.afternoon + dueDate=nil → 进 pendingDateTodos,不进 unscheduledTodos。
@@ -930,6 +968,65 @@ final class HomeCalendarStateGroupingTests: XCTestCase {
             second: 0,
             of: today
         )!
+    }
+
+    // MARK: - 今日页过期汇总(2026-12)
+
+    private func daysAgo(_ n: Int, hour: Int = 0) -> Date {
+        let day = calendar.date(byAdding: .day, value: -n, to: today)!
+        return calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day)!
+    }
+
+    private func overdue(_ todos: [TodoItemData]) -> [String] {
+        HomeCalendarState.overdueTodos(from: todos, today: today, calendar: calendar).map(\.title)
+    }
+
+    /// 昨天、7 天前的未完成任务算;今天、8 天前的不算。
+    func testOverdue_windowIsLastSevenDaysExcludingToday() {
+        let todos = [
+            makeTodo(title: "今天", dueDate: daysAgo(0, hour: 9), hasDueTime: true),
+            makeTodo(title: "昨天", dueDate: daysAgo(1)),
+            makeTodo(title: "7天前", dueDate: daysAgo(7, hour: 23), hasDueTime: true),
+            makeTodo(title: "8天前", dueDate: daysAgo(8)),
+            makeTodo(title: "明天", dueDate: calendar.date(byAdding: .day, value: 1, to: today)),
+            makeTodo(title: "无日期", dueDate: nil),
+        ]
+        XCTAssertEqual(overdue(todos), ["7天前", "昨天"])
+    }
+
+    /// 已完成、已放弃、没识别、重复任务都不算。
+    func testOverdue_excludesCompletedAbandonedUnparsedAndRecurring() {
+        var abandoned = makeTodo(title: "放弃", dueDate: daysAgo(2))
+        abandoned.abandonedAt = daysAgo(1)
+        var recurring = makeTodo(title: "每天喝水", dueDate: daysAgo(3))
+        recurring.recurrenceRule = RecurrenceRule(frequency: .daily)
+        let todos = [
+            makeTodo(title: "完成", dueDate: daysAgo(2), isCompleted: true, completedAt: daysAgo(1)),
+            abandoned,
+            makeTodo(title: "没识别", dueDate: daysAgo(2), extractionOutcome: .unparsed),
+            recurring,
+            makeTodo(title: "留下", dueDate: daysAgo(2)),
+        ]
+        XCTAssertEqual(overdue(todos), ["留下"])
+    }
+
+    /// 跨天事件:结束日还没过(今天仍在进行)不算;结束日已过才算。
+    func testOverdue_spanningEventStillOngoingIsExcluded() {
+        var ongoing = makeTodo(title: "进行中", dueDate: daysAgo(3))
+        ongoing.eventEndDate = calendar.date(byAdding: .day, value: 1, to: today)
+        var ended = makeTodo(title: "已结束", dueDate: daysAgo(3))
+        ended.eventEndDate = daysAgo(1)
+        XCTAssertEqual(overdue([ongoing, ended]), ["已结束"])
+    }
+
+    /// 按 dueDate 升序:最早过期的在上。
+    func testOverdue_sortedOldestFirst() {
+        let todos = [
+            makeTodo(title: "昨天下午", dueDate: daysAgo(1, hour: 15), hasDueTime: true),
+            makeTodo(title: "三天前", dueDate: daysAgo(3)),
+            makeTodo(title: "昨天上午", dueDate: daysAgo(1, hour: 9), hasDueTime: true),
+        ]
+        XCTAssertEqual(overdue(todos), ["三天前", "昨天上午", "昨天下午"])
     }
 
     private func makeTodo(

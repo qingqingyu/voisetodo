@@ -93,7 +93,7 @@ export const pages = {
     ogTitle: 'Support',
     description:
       'How to add the Lock Screen widget, fix speech recognition, restore a purchase, cancel a subscription, and where your data lives.',
-    lastmod: '2026-11-02',
+    lastmod: '2026-12-25',
     changeFrequency: 'monthly',
     priority: 0.6,
   },
@@ -101,7 +101,7 @@ export const pages = {
     title: 'Privacy Policy | VoiceTodo',
     ogTitle: 'Privacy, plainly',
     description: 'No account, no tracking, no ads. Read exactly what data VoiceTodo handles, where it goes, and how long it is kept.',
-    lastmod: '2026-11-02',
+    lastmod: '2026-12-25',
     changeFrequency: 'yearly',
     priority: 0.5,
   },
@@ -230,7 +230,7 @@ export const faqs = {
     },
     {
       q: 'Where is my data stored?',
-      a: 'Your to-do list lives on your iPhone and stays there; nothing about your list is uploaded. See the privacy policy for exactly what leaves the device and why.',
+      a: 'Your to-do list is stored on your iPhone, and we never upload or back it up. AI features send only the text they need, such as what you just said or a to-do you choose to split. See the privacy policy for exactly what leaves the device and why.',
     },
   ],
 };

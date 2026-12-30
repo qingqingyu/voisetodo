@@ -1,0 +1,150 @@
+Element subtree:
+ →Application, pid: 37893, label: 'VoiceTodo'
+    Window (Main), {{0.0, 0.0}, {402.0, 874.0}}
+      Other, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, {{0.0, 0.0}, {402.0, 874.0}}
+              StaticText, {{20.0, 78.8}, {42.3, 26.3}}, identifier: 'HomeRootView', label: '12月'
+              Button, {{338.0, 70.0}, {44.0, 44.0}}, identifier: 'HomeRootView', label: '设置'
+              Button, {{20.0, 126.0}, {28.0, 24.0}}, identifier: 'HomeRootView', label: '今日'
+              Button, {{68.0, 126.0}, {28.0, 24.0}}, identifier: 'HomeRootView', label: '日历', Selected
+              Button, {{297.3, 122.0}, {84.7, 32.0}}, identifier: 'HomeRootView', label: '0/1 已完成'
+                Button, {{297.3, 122.0}, {84.7, 32.0}}, label: '0 / 1'
+              StaticText, {{28.1, 75.7}, {6.3, 8.7}}, identifier: 'HomeRootView', label: '一'
+              StaticText, {{84.7, 75.7}, {6.3, 8.7}}, identifier: 'HomeRootView', label: '二'
+              StaticText, {{141.3, 75.7}, {6.3, 8.7}}, identifier: 'HomeRootView', label: '三'
+              StaticText, {{197.8, 75.7}, {6.3, 8.7}}, identifier: 'HomeRootView', label: '四'
+              StaticText, {{254.4, 75.7}, {6.3, 8.7}}, identifier: 'HomeRootView', label: '五'
+              StaticText, {{311.0, 75.7}, {6.3, 8.7}}, identifier: 'HomeRootView', label: '六'
+              StaticText, {{367.5, 75.7}, {6.3, 8.7}}, identifier: 'HomeRootView', label: '日'
+              Button, {{4.0, 92.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '11月30日，星期一，非本月，无待办'
+                Button, {{4.0, 92.3}, {54.7, 96.0}}, label: '30'
+              Button, {{60.7, 92.3}, {54.3, 96.0}}, identifier: 'HomeRootView', label: '12月1日，星期二，无待办'
+                Button, {{60.7, 92.3}, {54.3, 96.0}}, label: '1'
+              Button, {{117.0, 92.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月2日，星期三，无待办'
+                Button, {{117.0, 92.3}, {54.7, 96.0}}, label: '2'
+              Button, {{173.7, 92.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月3日，星期四，无待办'
+                Button, {{173.7, 92.3}, {54.7, 96.0}}, label: '3'
+              Button, {{230.3, 92.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月4日，星期五，无待办'
+                Button, {{230.3, 92.3}, {54.7, 96.0}}, label: '4'
+              Button, {{287.0, 92.3}, {54.3, 96.0}}, identifier: 'HomeRootView', label: '12月5日，星期六，无待办'
+                Button, {{287.0, 92.3}, {54.3, 96.0}}, label: '5'
+              Button, {{343.3, 92.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月6日，星期日，无待办'
+                Button, {{343.3, 92.3}, {54.7, 96.0}}, label: '6'
+              Button, {{4.0, 196.3}, {54.7, 120.0}}, identifier: 'HomeRootView', label: '12月7日，星期一，无待办'
+                Button, {{4.0, 196.3}, {54.7, 120.0}}, label: '7'
+              Button, {{60.7, 196.3}, {54.3, 120.0}}, identifier: 'HomeRootView', label: '12月8日，星期二，无待办'
+                Button, {{60.7, 196.3}, {54.3, 120.0}}, label: '8'
+              Button, {{117.0, 196.3}, {54.7, 120.0}}, identifier: 'HomeRootView', label: '12月9日，星期三，无待办'
+                Button, {{117.0, 196.3}, {54.7, 120.0}}, label: '9'
+              Button, {{173.7, 196.3}, {54.7, 120.0}}, identifier: 'HomeRootView', label: '12月10日，星期四，今天，1 项待办，标识回归任务', Selected
+                Button, {{173.7, 196.3}, {54.7, 120.0}}, identifier: 'MonthGridBar_2026-12-10_0', label: '10'
+                  StaticText, {{194.2, 198.3}, {13.7, 13.3}}, label: '10'
+                  Button, {{177.7, 215.7}, {46.7, 20.0}}, identifier: 'MonthGridBar_2026-12-10_0', label: '标识回归任务'
+              Button, {{230.3, 196.3}, {54.7, 120.0}}, identifier: 'HomeRootView', label: '12月11日，星期五，1 项待办，明天的工作'
+                Button, {{230.3, 196.3}, {54.7, 120.0}}, identifier: 'MonthGridBar_2026-12-11_0', label: '11'
+                  StaticText, {{250.7, 198.3}, {13.7, 13.3}}, label: '11'
+                  Button, {{234.3, 215.7}, {46.7, 20.0}}, identifier: 'MonthGridBar_2026-12-11_0', label: '明天的工作'
+              Button, {{287.0, 196.3}, {54.3, 120.0}}, identifier: 'HomeRootView', label: '12月12日，星期六，1 项待办，后天锻炼'
+                Button, {{287.0, 196.3}, {54.3, 120.0}}, identifier: 'MonthGridBar_2026-12-12_0', label: '12'
+                  StaticText, {{307.3, 198.3}, {13.7, 13.3}}, label: '12'
+                  Button, {{291.0, 215.7}, {46.3, 20.0}}, identifier: 'MonthGridBar_2026-12-12_0', label: '后天锻炼'
+              Button, {{343.3, 196.3}, {54.7, 120.0}}, identifier: 'HomeRootView', label: '12月13日，星期日，无待办'
+                Button, {{343.3, 196.3}, {54.7, 120.0}}, label: '13'
+              Button, {{4.0, 324.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月14日，星期一，无待办'
+                Button, {{4.0, 324.3}, {54.7, 96.0}}, label: '14'
+              Button, {{60.7, 324.3}, {54.3, 96.0}}, identifier: 'HomeRootView', label: '12月15日，星期二，无待办'
+                Button, {{60.7, 324.3}, {54.3, 96.0}}, label: '15'
+              Button, {{117.0, 324.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月16日，星期三，无待办'
+                Button, {{117.0, 324.3}, {54.7, 96.0}}, label: '16'
+              Button, {{173.7, 324.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月17日，星期四，无待办'
+                Button, {{173.7, 324.3}, {54.7, 96.0}}, label: '17'
+              Button, {{230.3, 324.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月18日，星期五，无待办'
+                Button, {{230.3, 324.3}, {54.7, 96.0}}, label: '18'
+              Button, {{287.0, 324.3}, {54.3, 96.0}}, identifier: 'HomeRootView', label: '12月19日，星期六，无待办'
+                Button, {{287.0, 324.3}, {54.3, 96.0}}, label: '19'
+              Button, {{343.3, 324.3}, {54.7, 96.0}}, identifier: 'HomeRootView', label: '12月20日，星期日，无待办'
+                Button, {{343.3, 324.3}, {54.7, 96.0}}, label: '20'
+              Button, {{4.0, 428.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '12月21日，星期一，无待办'
+                Button, {{4.0, 428.3}, {54.7, 95.0}}, label: '21'
+              Button, {{60.7, 428.3}, {54.3, 95.0}}, identifier: 'HomeRootView', label: '12月22日，星期二，无待办'
+                Button, {{60.7, 428.3}, {54.3, 95.0}}, label: '22'
+              Button, {{117.0, 428.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '12月23日，星期三，无待办'
+                Button, {{117.0, 428.3}, {54.7, 95.0}}, label: '23'
+              Button, {{173.7, 428.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '12月24日，星期四，无待办'
+                Button, {{173.7, 428.3}, {54.7, 95.0}}, label: '24'
+              Button, {{230.3, 428.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '12月25日，星期五，无待办'
+                Button, {{230.3, 428.3}, {54.7, 95.0}}, label: '25'
+              Button, {{287.0, 428.3}, {54.3, 95.0}}, identifier: 'HomeRootView', label: '12月26日，星期六，无待办'
+                Button, {{287.0, 428.3}, {54.3, 95.0}}, label: '26'
+              Button, {{343.3, 428.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '12月27日，星期日，无待办'
+                Button, {{343.3, 428.3}, {54.7, 95.0}}, label: '27'
+              Button, {{4.0, 531.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '12月28日，星期一，无待办'
+                Button, {{4.0, 531.3}, {54.7, 95.0}}, label: '28'
+              Button, {{60.7, 531.3}, {54.3, 95.0}}, identifier: 'HomeRootView', label: '12月29日，星期二，无待办'
+                Button, {{60.7, 531.3}, {54.3, 95.0}}, label: '29'
+              Button, {{117.0, 531.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '12月30日，星期三，无待办'
+                Button, {{117.0, 531.3}, {54.7, 95.0}}, label: '30'
+              Button, {{173.7, 531.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '12月31日，星期四，无待办'
+                Button, {{173.7, 531.3}, {54.7, 95.0}}, label: '31'
+              Button, {{230.3, 531.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '1月1日，星期五，非本月，无待办'
+                Button, {{230.3, 531.3}, {54.7, 95.0}}, label: '1'
+              Button, {{287.0, 531.3}, {54.3, 95.0}}, identifier: 'HomeRootView', label: '1月2日，星期六，非本月，无待办'
+                Button, {{287.0, 531.3}, {54.3, 95.0}}, label: '2'
+              Button, {{343.3, 531.3}, {54.7, 95.0}}, identifier: 'HomeRootView', label: '1月3日，星期日，非本月，无待办'
+                Button, {{343.3, 531.3}, {54.7, 95.0}}, label: '3'
+              Button, {{26.6, 178.0}, {9.3, 42.3}}, identifier: 'HomeRootView', label: '一、7'
+                StaticText, {{26.8, 178.0}, {9.0, 12.3}}, label: '一'
+                StaticText, {{26.6, 202.3}, {9.3, 18.0}}, label: '7'
+              Button, {{83.2, 178.0}, {9.3, 42.3}}, identifier: 'HomeRootView', label: '二、8'
+                StaticText, {{83.4, 178.0}, {9.0, 12.3}}, label: '二'
+                StaticText, {{83.2, 202.3}, {9.3, 18.0}}, label: '8'
+              Button, {{139.8, 178.0}, {9.3, 42.3}}, identifier: 'HomeRootView', label: '三、9'
+                StaticText, {{139.9, 178.0}, {9.0, 12.3}}, label: '三'
+                StaticText, {{139.8, 202.3}, {9.3, 18.0}}, label: '9'
+              Button, {{187.0, 178.0}, {28.0, 63.3}}, identifier: 'HomeRootView', label: '四、10'
+                StaticText, {{196.5, 178.0}, {9.0, 12.3}}, label: '四'
+                StaticText, {{191.7, 202.3}, {18.7, 18.0}}, label: '10'
+              Button, {{248.2, 178.0}, {18.7, 63.3}}, identifier: 'HomeRootView', label: '五、11'
+                StaticText, {{253.1, 178.0}, {9.0, 12.3}}, label: '五'
+                StaticText, {{248.2, 202.3}, {18.7, 18.0}}, label: '11'
+              Button, {{304.8, 178.0}, {18.7, 63.3}}, identifier: 'HomeRootView', label: '六、12'
+                StaticText, {{309.6, 178.0}, {9.0, 12.3}}, label: '六'
+                StaticText, {{304.8, 202.3}, {18.7, 18.0}}, label: '12'
+              Button, {{361.4, 178.0}, {18.7, 42.3}}, identifier: 'HomeRootView', label: '日、13'
+                StaticText, {{366.2, 178.0}, {9.0, 12.3}}, label: '日'
+                StaticText, {{361.4, 202.3}, {18.7, 18.0}}, label: '13'
+              StaticText, {{148.5, 253.3}, {22.0, 13.3}}, identifier: 'HomeRootView', label: '工作'
+              StaticText, {{195.5, 253.3}, {22.0, 13.3}}, identifier: 'HomeRootView', label: '健康'
+              StaticText, {{242.5, 253.3}, {22.0, 13.3}}, identifier: 'HomeRootView', label: '其他'
+              Image, {{183.0, 138.0}, {39.7, 36.7}}, identifier: 'HomeRootView', label: 'hand.draw.fill'
+              Image, {{196.7, 165.0}, {9.0, 5.3}}, identifier: 'HomeRootView', label: '向下移动'
+              CollectionView, {{0.0, 290.0}, {402.0, 584.0}}, identifier: 'HomeRootView'
+                Other, {{0.0, -348.7}, {402.0, 1385.7}}
+                Cell, {{0.0, 290.0}, {402.0, 52.3}}
+                  Other, {{0.0, 290.0}, {402.0, 52.3}}
+                    Other, {{0.0, 290.0}, {402.0, 52.3}}
+                      Other, {{0.0, 290.0}, {402.0, 52.3}}
+                  Other, {{0.0, 290.0}, {402.0, 52.3}}
+                    Other, {{0.0, 290.0}, {402.0, 52.3}}
+                      Other, {{0.0, 290.0}, {402.0, 52.3}}
+                        StaticText, {{36.0, 308.5}, {23.7, 15.3}}, label: '整天'
+                Cell, {{0.0, 342.3}, {402.0, 56.0}}
+                  Other, {{0.0, 342.3}, {402.0, 56.0}}
+                    Other, {{0.0, 342.3}, {402.0, 56.0}}
+                      Other, {{0.0, 342.3}, {402.0, 56.0}}
+                  Other, {{0.0, 342.3}, {402.0, 56.0}}
+                    Other, {{0.0, 342.3}, {402.0, 56.0}}
+                      Other, {{0.0, 342.3}, {402.0, 56.0}}
+                        Button, {{0.0, 342.3}, {402.0, 56.0}}, identifier: 'TodoCell_0-TodoCell_0', label: '标识回归任务', value: 未完成、未完成
+                          Button, {{36.0, 348.3}, {44.0, 44.0}}, identifier: 'TodoCell_0', label: '未完成', value: 未完成
+                          StaticText, {{95.0, 360.0}, {115.0, 20.7}}, identifier: 'TodoCell_0', label: '标识回归任务', value: 未完成
+                            Image, {{95.0, 361.3}, {18.0, 18.0}}, identifier: 'tag', label: '标记'
+                            StaticText, {{120.0, 360.0}, {90.0, 20.7}}, label: '标识回归任务'
+                Other, {{369.0, 290.0}, {30.0, 446.0}}, label: '垂直滚动条, 1页', value: 0%
+                  Other, {{396.0, 630.7}, {3.0, 102.3}}
+                Other, {{369.0, 290.0}, {30.0, 446.0}}, label: '垂直滚动条, 1页', value: 0%
+                  Other, {{396.0, 630.7}, {3.0, 102.3}}
+              Other, {{0.0, 62.0}, {402.0, 778.0}}, identifier: 'HomeRootView'
+              Button, {{157.0, 736.0}, {88.0, 88.0}}, identifier: 'HomeRootView', label: '录音添加待办'

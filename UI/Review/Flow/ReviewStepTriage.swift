@@ -738,7 +738,7 @@ struct ReviewStepTriage: View {
 
     private var padSplitButton: some View {
         padRoundButton(
-            icon: "scissors",
+            icon: LaterStepIcon.name,
             label: String(localized: "review.flow.triage.action.split"),
             color: WarmTheme.ink,
             id: "ReviewFlowTriageSplit"
@@ -933,6 +933,15 @@ struct ReviewStepTriage: View {
             splitPhase = .failed
             return
         }
+        // 5.1.1:没同意当前披露就不发标题(从旧版本升级的用户)。
+        // 不在这里直接弹披露卡——拆小 sheet 正在弹出,两张 sheet 会抢位置;
+        // 改为在 sheet 里放一个按钮,由用户点开。手写路照常可用。
+        // 打开 / 换一批 / 说一句都经过本方法,这一处就管住全部发送。
+        guard AppGroupConfig.aiConsentGranted() else {
+            VoiceTodoLog.ui.info("review.split.ai_skipped reason=no_consent")
+            splitPhase = ensureConsent == nil ? .failed : .needsConsent
+            return
+        }
         // loading 期间麦克风行会隐藏——若正在录音(如 ready 态下边录音边点「换一批」),
         // 先按用户取消收掉,否则录音失去 UI 挂在后台,只能等关 sheet 才停。
         if voiceInput?.isRecording == true {
@@ -1060,6 +1069,8 @@ struct ReviewStepTriage: View {
                                 splitCandidatesHeader
                             case .failed:
                                 splitFailedNote
+                            case .needsConsent:
+                                splitConsentSection(todo)
                             }
 
                             if !splitCandidates.isEmpty {
@@ -1205,6 +1216,36 @@ struct ReviewStepTriage: View {
             .lineLimit(2)
             .minimumScaleFactor(0.7)
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// 还没同意当前的 AI 处理说明:点按钮看说明,同意后接着拆;不同意就留在手写路。
+    private func splitConsentSection(_ todo: TodoItemData) -> some View {
+        VStack(alignment: .leading, spacing: WarmSpacing.xs) {
+            Text(String(localized: "aiconsent.split.message"))
+                .font(WarmFont.caption(13))
+                .foregroundColor(WarmTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button(String(localized: "aiconsent.review_action")) {
+                Task { @MainActor in
+                    guard let ensureConsent, await ensureConsent() else { return }
+                    // 看说明期间 sheet 可能已关或换了目标。
+                    guard splitTarget?.id == todo.id, splitPhase == .needsConsent else { return }
+                    startSplitLoad(
+                        input: todo.title,
+                        locale: Locale(identifier: todo.localeIdentifier ?? Locale.current.identifier),
+                        wantsAlternative: false
+                    )
+                }
+            }
+            .font(WarmFont.headline(14))
+            .foregroundColor(WarmTheme.primaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .buttonStyle(.plain)
+            .padding(.vertical, WarmSpacing.xs)
+            .accessibilityIdentifier("ReviewSplitConsentButton")
+        }
     }
 
     /// 候选行列表(AI 候选 + 手写行混排;手写行带删除)。
@@ -1357,6 +1398,8 @@ enum SplitPhase {
     case loading
     case ready
     case failed
+    /// 没同意当前的 AI 处理说明,标题没有发出去。
+    case needsConsent
 }
 
 /// 候选来源:ai = 打开/换一批;voice = 「说一句」切条(候选区标题文案不同)。
@@ -1381,3 +1424,77 @@ struct SplitCandidate: Identifiable {
 /// 存在类型满足不了 `@ObservedObject` 的泛型约束(Swift 限制),协议已把状态
 /// 全部暴露为 Publisher,镜像订阅是等价且唯一干净的路。
 /// 注意:录音只能在真机验证(CLAUDE.md 模拟器限制)。
+
+// MARK: - 首页过期汇总:逐张处理(2026-12)
+
+/// 今日页横幅「之前还有 N 件没做完 · 处理」打开的卡堆。**直接复用**复盘第 2 步
+/// (`ReviewStepTriage`):同样的四个出口(今天就做 / 拆小 / 排下周 / 不做了)、
+/// 同样的写库与撤销口径,只是卡堆只装首页传进来的这几条(最近 7 天的过期任务,
+/// 见 `HomeCalendarState.overdueTodos`),不走复盘的其余步骤,也不写复盘会话。
+///
+/// 呈现镜像与 `ReviewFlowView` 同理:根级 toast overlay 和 AI 同意 sheet 都被本 sheet
+/// 遮住,不镜像的话撤销条 / 存储错误 / 「拆小」里的麦克风同意卡都看不到。
+struct OverdueCatchUpSheet: View {
+    @EnvironmentObject private var coordinator: AppCoordinator
+    @Environment(\.dismiss) private var dismiss
+
+    let store: any ReviewFlowStore
+    var splitter: (any TodoSplitterProtocol)? = nil
+    var voiceInput: (any VoiceInputProtocol)? = nil
+
+    /// `@State`:sheet 的 content 闭包随父视图 body 重评估会重建本视图,
+    /// 卡堆进度不能跟着重置(同 ReviewFlowView.state 的理由)。
+    @State private var state: ReviewFlowState
+
+    init(
+        todos: [TodoItemData],
+        store: any ReviewFlowStore,
+        splitter: (any TodoSplitterProtocol)? = nil,
+        voiceInput: (any VoiceInputProtocol)? = nil
+    ) {
+        self.store = store
+        self.splitter = splitter
+        self.voiceInput = voiceInput
+        _state = State(initialValue: ReviewFlowState(todos: todos))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                PaperTextureBackground()
+                ReviewStepTriage(
+                    state: state,
+                    store: store,
+                    onError: { error in
+                        VoiceTodoLog.coordinator.error("home.overdue_catchup.store_op.failed error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+                        coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+                    },
+                    onUndoToast: { coordinator.showToast(message: $0, style: .info) },
+                    splitter: splitter,
+                    voiceInput: voiceInput,
+                    ensureConsent: { await coordinator.ensureAIConsent() }
+                )
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(String(localized: "home.popover.done")) { dismiss() }
+                        .accessibilityIdentifier("OverdueCatchUpDone")
+                }
+            }
+        }
+        .sheet(isPresented: $coordinator.showAIConsent, onDismiss: {
+            coordinator.handleAIConsentDismissed(granted: false)
+        }) {
+            AIConsentSheet()
+                .environmentObject(coordinator)
+        }
+        .toast(
+            message: coordinator.toastMessage,
+            style: coordinator.toastStyle,
+            isPresented: $coordinator.showToast,
+            actionTitle: coordinator.toastActionTitle,
+            action: coordinator.toastAction
+        )
+    }
+}

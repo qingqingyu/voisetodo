@@ -18,8 +18,10 @@ enum WidgetTodoFilter {
         let day = DayClock.startOfUserDay(for: today, calendar: calendar)
         var scheduled: [TodoItemData] = []
         var unscheduled: [TodoItemData] = []
+        // 大任务和拿进今天的那一步只露一个,与首页同一条规则。
+        let hiddenIDs = LaterSteps.hiddenIDs(in: items, today: day, calendar: calendar)
 
-        for item in items {
+        for item in items where !hiddenIDs.contains(item.id) {
             // 已划掉(abandonedAt != nil)的任务不再是可见工作,widget 全组排除
             // (规律任务当前无划掉入口,守卫放循环顶部一并覆盖)。
             if item.abandonedAt != nil { continue }

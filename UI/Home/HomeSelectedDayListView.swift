@@ -49,6 +49,20 @@ struct HomeSelectedDayListView: View {
     /// 等 HomeView 在 ConfirmSheet `onDismiss` 后按 rank 依次放动画。否则动画会在
     /// sheet 背后播完,用户看到一堆静止的行。详见 docs/confirm-sheet-success-feedback-to-list-entrance.md。
     var pendingRevealIDs: Set<UUID> = []
+    /// 今日页「之前还有 N 件没做完」汇总(2026-12)。调用方只在今日 tab 传非空,
+    /// 口径见 `HomeCalendarState.overdueTodos`。空数组 = 不显示横幅。
+    var overdueTodos: [TodoItemData] = []
+    /// 点横幅 → 打开逐张处理的卡片(复用复盘「处理没做完的」卡堆,HomeView 弹 sheet)。
+    var onOpenOverdueCatchUp: () -> Void = {}
+    /// 「稍后」大任务拆小(docs/later-one-step-task.md)。nil = 没注入写库能力,右滑和菜单项都不出现。
+    var laterSteps: LaterStepActions? = nil
+    /// 哪一行正被滑开,给上下两行补圆角用。
+    @State private var swipeState = GroupedCardSwipeState()
+
+    /// 列表的 a11y identifier。UI 测试按 `app.collectionViews["TodoList"]` 查——SwiftUI `List`
+    /// 在 a11y 树里的元素类型是 CollectionView,`app.tables` 查不到。`HomeView.monthHomeView`
+    /// 在今日 tab 下会与本列表合并成同一个 a11y 元素,须沿用同一个值,故提为常量共享。
+    static let listAccessibilityIdentifier = "TodoList"
 
     /// 选中日是否完全无 todo 数据(未完成 + 已完成 + 待处理 bucket 全空)。
     /// 用于决定 Today Section body 是否走 `emptySelectedDayRow` 空态分支。
@@ -61,6 +75,11 @@ struct HomeSelectedDayListView: View {
 
     var body: some View {
         List {
+            // 过期汇总横幅(2026-12):排在今天的任务之前,只占一行。
+            if !overdueTodos.isEmpty {
+                overdueSection
+            }
+
             // Today Section 无 header —— 顶部 headerView 的大标题已经标明当前是「Today」tab,
             // list 里再挂 "Today · N" 会与顶部标题重复(用户 2026-07-25 真机反馈)。
             // 其他 section(稍后 / 待定日期 / 没能识别 / 已完成)保留 daySectionHeader,
@@ -91,8 +110,10 @@ struct HomeSelectedDayListView: View {
                         todoRow(
                             todo,
                             index: state.selectedOccurrences.count + idx,
-                            position: GroupedRowPosition(index: idx, count: state.unscheduledTodos.count)
+                            position: GroupedRowPosition(index: idx, count: state.unscheduledTodos.count),
+                            slot: GroupedCardSlot(section: "later", index: idx)
                         )
+                        .moveDisabled(laterSteps?.session.openID == todo.id)
                     }
                     .onMove { offsets, target in
                         var arr = state.unscheduledTodos
@@ -128,7 +149,8 @@ struct HomeSelectedDayListView: View {
                         // 「待定日期」恒有第二行(时段/dueHint chip + 「选日期」按钮),固定走 76pt 档。
                         .groupedCardRow(
                             GroupedRowPosition(index: idx, count: state.pendingDateTodos.count),
-                            height: .tall
+                            height: .tall,
+                            slot: GroupedCardSlot(section: "pending", index: idx)
                         )
                     }
                 } header: {
@@ -186,7 +208,8 @@ struct HomeSelectedDayListView: View {
                         occurrenceRow(
                             occurrence,
                             index: state.uncompletedOccurrences.count + idx,
-                            position: GroupedRowPosition(index: idx, count: completedTotal)
+                            position: GroupedRowPosition(index: idx, count: completedTotal),
+                            slot: GroupedCardSlot(section: "completed", index: idx)
                         )
                     }
                     ForEach(Array(state.completedUnscheduledTodos.enumerated()), id: \.element.id) { idx, todo in
@@ -202,7 +225,8 @@ struct HomeSelectedDayListView: View {
                             position: GroupedRowPosition(
                                 index: state.completedOccurrences.count + idx,
                                 count: completedTotal
-                            )
+                            ),
+                            slot: GroupedCardSlot(section: "completed", index: state.completedOccurrences.count + idx)
                         )
                     }
                 } header: {
@@ -213,10 +237,12 @@ struct HomeSelectedDayListView: View {
 
         }
         .listStyle(.plain)
+        .coordinateSpace(.named(GroupedCardListSpace.name))
+        .environment(swipeState)
         .scrollContentBackground(.hidden)
         .contentMargins(.bottom, HomeLayoutMetrics.listBottomInset, for: .scrollContent)
         .contentMargins(.bottom, HomeLayoutMetrics.listBottomInset, for: .scrollIndicators)
-        .accessibilityIdentifier("TodoList")
+        .accessibilityIdentifier(Self.listAccessibilityIdentifier)
     }
 
     /// Today Section 拍平后的一行。tier 标签和 occurrence 混在同一个序列里,
@@ -274,6 +300,7 @@ struct HomeSelectedDayListView: View {
             let position = GroupedRowPosition(index: idx, count: entries.count)
             // 下一行是灰条时不画发丝线:灰条本身就是分隔带,再叠一条线显脏。
             let nextIsSubhead = idx + 1 < entries.count && entries[idx + 1].isSubhead
+            let slot = GroupedCardSlot(section: "today", index: idx)
 
             switch entry {
             case .subhead(let tier, _):
@@ -282,7 +309,8 @@ struct HomeSelectedDayListView: View {
                         position,
                         height: .subhead,
                         fill: WarmTheme.subheadBackground,
-                        showsHairline: false
+                        showsHairline: false,
+                        slot: slot
                     )
 
             case .occurrence(let occurrence, let index):
@@ -290,9 +318,67 @@ struct HomeSelectedDayListView: View {
                     occurrence,
                     index: index,
                     position: position,
-                    showsHairline: !nextIsSubhead
+                    showsHairline: !nextIsSubhead,
+                    slot: slot
                 )
             }
+        }
+    }
+
+    // MARK: - 过期汇总(2026-12)
+
+    /// 横幅:「之前还有 N 件没做完 · 处理 ›」,整行一个按钮,点了逐张处理。
+    ///
+    /// 不做「全部挪到今天」(用户 2026-12 拍板):一键全搬只会把今天堆满,和「不让待办堆积」
+    /// 的定位相反。逐张处理给四个出口(今天做 / 拆小 / 排下周 / 不做了),放下和挪到今天一样容易。
+    /// 一行放不下(大字号 / 长语言)时「处理 ›」换到第二行,文字不截断。
+    /// 配色不用品牌色(只留给今日圆和麦克风),也不用红:过期不是错误,不制造焦虑。
+    private var overdueSection: some View {
+        let title = String(format: String(localized: "home.overdue.banner"), overdueTodos.count)
+        let titleLabel = HStack(spacing: WarmSpacing.xs) {
+            Image(systemName: "clock.arrow.circlepath")
+                .foregroundColor(WarmTheme.textSecondary)
+            Text(title)
+                .font(WarmFont.body(15))
+                .foregroundColor(WarmTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        let action = HStack(spacing: 2) {
+            Text(String(localized: "home.overdue.handle"))
+                .font(WarmFont.caption(13))
+                .fixedSize()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 11, weight: .semibold))
+        }
+        .foregroundColor(WarmTheme.textSecondary)
+
+        return Section {
+            Button {
+                HapticFeedback.light()
+                onOpenOverdueCatchUp()
+            } label: {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: WarmSpacing.sm) {
+                        titleLabel
+                        Spacer(minLength: WarmSpacing.xs)
+                        action
+                    }
+                    VStack(alignment: .leading, spacing: WarmSpacing.xs) {
+                        titleLabel
+                        action
+                    }
+                }
+                .padding(.horizontal, WarmSpacing.md)
+                .padding(.vertical, WarmSpacing.sm)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(title)
+            .accessibilityHint(String(localized: "a11y.overdue.handle_hint"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("OverdueBanner")
+            .groupedCardRow(GroupedRowPosition(index: 0, count: 1))
         }
     }
 
@@ -306,7 +392,8 @@ struct HomeSelectedDayListView: View {
         WarmTodoCard.hasMetadataLine(
             todo: todo,
             showsTimeBucketMetadata: showsTimeBucketMetadata,
-            showsInlineTimePrefix: showsInlineTimePrefix
+            showsInlineTimePrefix: showsInlineTimePrefix,
+            stepBadge: laterSteps?.badges[todo.id]
         ) ? .tall : .compact
     }
 
@@ -446,15 +533,42 @@ struct HomeSelectedDayListView: View {
     /// Today tab 无月历可落点，不挂。
     /// 完成态样式（绿勾/删除线）由 WarmTodoCard 根据 `todo.isCompleted` 自行渲染。
     @ViewBuilder
-    private func todoRow(_ todo: TodoItemData, index: Int, position: GroupedRowPosition) -> some View {
+    private func todoRow(
+        _ todo: TodoItemData,
+        index: Int,
+        position: GroupedRowPosition,
+        slot: GroupedCardSlot
+    ) -> some View {
+        // 刚勾掉、还在原位播动画的那一行不能拆。
+        let steps = todo.isCompleted ? nil : laterSteps
+        let expandedSteps = steps?.session.openID == todo.id ? steps : nil
+        let canSplit = steps != nil && expandedSteps == nil
         let base = unscheduledTodoCardBase(
             todo: todo,
             index: index,
             position: position,
+            slot: slot,
             onToggle: { onToggleTodo(todo.id) },
             onTap: { onOpenTodo(todo) },
-            onDelete: { onDeleteTodo(todo.id) }
+            onDelete: { onDeleteTodo(todo.id) },
+            onSplit: canSplit ? { laterSteps?.toggle(todo) } : nil,
+            expandedSteps: expandedSteps
         )
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            if canSplit {
+                Button { laterSteps?.toggle(todo) } label: {
+                    Label {
+                        Text(String(localized: "review.flow.triage.action.split"))
+                    } icon: {
+                        Image(uiImage: LaterStepIcon.swipe)
+                    }
+                }
+                // iOS 26 的滑动按钮默认图标加字,这里只留图标;VoiceOver 仍读「拆小」。
+                .labelStyle(.iconOnly)
+                // 和页面底色一样,看起来就是没有底。
+                .tint(WarmTheme.background)
+            }
+        }
 
         if selectedBottomTab == .calendar {
             base.draggable(todo.id.uuidString) {
@@ -478,11 +592,17 @@ struct HomeSelectedDayListView: View {
     /// 取消完成时 onToggle 会把 isCompleted 翻回 false → 下次重渲染时该行离开「已完成」、
     /// 回到「未安排」分区（unscheduledTodos 重新含它）。
     @ViewBuilder
-    private func completedTodoRow(_ todo: TodoItemData, index: Int, position: GroupedRowPosition) -> some View {
+    private func completedTodoRow(
+        _ todo: TodoItemData,
+        index: Int,
+        position: GroupedRowPosition,
+        slot: GroupedCardSlot
+    ) -> some View {
         unscheduledTodoCardBase(
             todo: todo,
             index: index,
             position: position,
+            slot: slot,
             onToggle: { onToggleTodo(todo.id) },
             onTap: { onOpenTodo(todo) },
             onDelete: { onDeleteTodo(todo.id) }
@@ -503,31 +623,47 @@ struct HomeSelectedDayListView: View {
         todo: TodoItemData,
         index: Int,
         position: GroupedRowPosition,
+        slot: GroupedCardSlot,
         onToggle: @escaping () -> Void,
         onTap: @escaping () -> Void,
-        onDelete: @escaping () -> Void
+        onDelete: @escaping () -> Void,
+        onSplit: (() -> Void)? = nil,
+        expandedSteps: LaterStepActions? = nil
     ) -> some View {
-        Button(action: onTap) {
-            WarmTodoCard(
-                index: index,
-                todo: todo,
-                onToggle: onToggle,
-                onMoveToBucket: { bucket in onMoveToBucket(todo.id, bucket) },
-                onMoveToTomorrow: { onMoveToTomorrow(todo.id) },
-                onMoveToLater: { onMoveToLater(todo.id) },
-                showsCardBackground: false
-            )
+        // 展开的几步和卡片在同一行里,但在 Button 外面:点步骤不能变成打开详情。
+        VStack(spacing: 0) {
+            Button(action: onTap) {
+                WarmTodoCard(
+                    index: index,
+                    todo: todo,
+                    onToggle: onToggle,
+                    onMoveToBucket: { bucket in onMoveToBucket(todo.id, bucket) },
+                    onMoveToTomorrow: { onMoveToTomorrow(todo.id) },
+                    onMoveToLater: { onMoveToLater(todo.id) },
+                    onSplit: onSplit,
+                    stepBadge: laterSteps?.badges[todo.id],
+                    showsCardBackground: false
+                )
+            }
+            .buttonStyle(.plain)
+
+            if let expandedSteps {
+                LaterStepPanel(todo: todo, actions: expandedSteps)
+                    .transition(.opacity)
+            }
         }
-        .buttonStyle(.plain)
         .groupedCardRow(
             position,
-            height: rowHeight(for: todo, showsTimeBucketMetadata: true, showsInlineTimePrefix: false)
+            height: rowHeight(for: todo, showsTimeBucketMetadata: true, showsInlineTimePrefix: false),
+            slot: slot
         )
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-            Button(role: .destructive) {
-                onDelete()
-            } label: {
-                Label(String(localized: "home.delete"), systemImage: "trash")
+            if expandedSteps == nil {
+                Button(role: .destructive) {
+                    onDelete()
+                } label: {
+                    Label(String(localized: "home.delete"), systemImage: "trash")
+                }
             }
         }
         // 入场动画:仅淡入,不用 .offset。
@@ -553,7 +689,8 @@ struct HomeSelectedDayListView: View {
         _ occurrence: TodoOccurrenceData,
         index: Int,
         position: GroupedRowPosition,
-        showsHairline: Bool = true
+        showsHairline: Bool = true,
+        slot: GroupedCardSlot
     ) -> some View {
         Button(action: { onOpenTodo(occurrence.todo) }) {
             WarmTodoCard(
@@ -569,6 +706,7 @@ struct HomeSelectedDayListView: View {
                 showsTimeBucketMetadata: false,
                 dueStatusDisplayMode: .overdueOnly,
                 showsInlineTimePrefix: true,
+                stepBadge: laterSteps?.badges[occurrence.todo.id],
                 showsCardBackground: false
             )
         }
@@ -580,7 +718,8 @@ struct HomeSelectedDayListView: View {
                 showsTimeBucketMetadata: false,
                 showsInlineTimePrefix: true
             ),
-            showsHairline: showsHairline
+            showsHairline: showsHairline,
+            slot: slot
         )
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
@@ -626,6 +765,10 @@ struct HomeCalendarLoadingView: View {
 }
 
 struct HomeCalendarErrorView: View {
+    /// 错误态容器的 a11y identifier。与列表的 `HomeSelectedDayListView.listAccessibilityIdentifier`
+    /// 同理:`HomeView.monthHomeView` 在今日 tab 下会与本容器合并成同一个 a11y 元素,须沿用同一个值。
+    static let errorStateAccessibilityIdentifier = "HomeCalendarErrorState"
+
     let onRetry: () -> Void
 
     var body: some View {
@@ -655,7 +798,9 @@ struct HomeCalendarErrorView: View {
                 .accessibilityIdentifier("HomeCalendarRetryButton")
             }
             .padding(.horizontal, WarmSpacing.xl)
-            .accessibilityIdentifier("HomeCalendarErrorState")
+            // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(Self.errorStateAccessibilityIdentifier)
 
             Spacer()
         }

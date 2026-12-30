@@ -94,6 +94,8 @@ struct BottomInputPanelView: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: WarmRadius.sheet, style: .continuous))
         .shadow(color: .black.opacity(0.16), radius: 40, x: 0, y: -12)
+        // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("BottomInputPanel")
         // 诊断：监听 inputText / isKeyboardMode 变化，记录 binding 是否同步以及 canSend 状态。
         .onChange(of: inputText) { _, newValue in
