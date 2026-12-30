@@ -83,6 +83,41 @@ final class ExplicitTimeCueDatasetRegressionTests: XCTestCase {
         }
     }
 
+    // MARK: - canReadTimeCue(词表读不读得懂这段原话)
+
+    /// 中英日读得懂:没扫到线索就是真的没说,照旧可以据此清空 AI 错标的日期。
+    func testCueLanguagesAreReadable() {
+        let undated = [
+            "Buy groceries and clean the kitchen",
+            "帮我记一下买菜和拿快递",
+            "洗濯物を取り込んで掃除をする",
+        ]
+        for transcript in Self.negativeTranscripts + undated {
+            XCTAssertFalse(TodoDueDateResolver.hasExplicitTimeCue(in: transcript), transcript)
+            XCTAssertTrue(TodoDueDateResolver.canReadTimeCue(in: transcript), "中英日应读得懂:\(transcript)")
+        }
+    }
+
+    /// 别的语言读不懂:扫不到线索不能当成用户没说日期。
+    func testOtherLanguagesAreNotReadable() {
+        for transcript in [
+            "Tengo que pagar el alquiler antes del viernes",     // 西
+            "Rendez-vous chez le dentiste demain à quinze heures", // 法
+            "Morgen um 15 Uhr habe ich eine Besprechung mit dem Team", // 德
+            "내일 오후 세 시에 팀 회의가 있어요",                      // 韩
+            "غدا الساعة الثالثة عصرا اجتماع مع الفريق",            // 阿
+        ] {
+            XCTAssertFalse(TodoDueDateResolver.hasExplicitTimeCue(in: transcript), transcript)
+            XCTAssertFalse(TodoDueDateResolver.canReadTimeCue(in: transcript), "词表没有这种语言:\(transcript)")
+        }
+    }
+
+    /// 识别不出语言(没有文字)时按读得懂处理,行为与原来一致。
+    func testUndeterminedTextIsTreatedAsReadable() {
+        XCTAssertTrue(TodoDueDateResolver.canReadTimeCue(in: ""))
+        XCTAssertTrue(TodoDueDateResolver.canReadTimeCue(in: "🎂🎉"))
+    }
+
     /// 日语星期单独出现(无目标语义)→ true;「の準備 / のため / 用の」目标语义 → false。
     func testJapaneseWeekdayCueAndTargetSemantics() {
         XCTAssertTrue(TodoDueDateResolver.hasExplicitTimeCue(in: "金曜日までにレポートを出す"))

@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// 待办日期解析工具：把 AI 返回的自然语言时间提示转换成自然日
 enum TodoDueDateResolver {
@@ -93,6 +94,26 @@ enum TodoDueDateResolver {
 
         return false
     }
+
+    /// 词表读不读得懂这段原话(中/英/日)。
+    ///
+    /// `hasExplicitTimeCue` 只收了中英日的时间词。原话是别的语言时返回 false 只说明
+    /// **词表不认识**,不说明用户没说日期,调用方不能据此判定 AI 错标、清掉日期。
+    ///
+    /// - 认出了星期词就一定读得懂(「prepare for Sunday」是目标语义,不是不认识),
+    ///   直接返回,不交给语言识别,避免短句判错而放过错标。
+    /// - 语言识别给不出结论(纯数字 / emoji 等)时按读得懂处理,行为与原来一致。
+    static func canReadTimeCue(in text: String) -> Bool {
+        if weekdayNumber(in: text) != nil || ParseExpressionClassifier.isJapaneseWeekday(text) {
+            return true
+        }
+        guard let language = NLLanguageRecognizer.dominantLanguage(for: text) else { return true }
+        return cueLanguages.contains(language)
+    }
+
+    private static let cueLanguages: Set<NLLanguage> = [
+        .english, .simplifiedChinese, .traditionalChinese, .japanese, .undetermined,
+    ]
 
     /// 直接时间词检测(高置信度):今天/明天/后天/N天后/下周X/这周末/月底等。
     /// 注意:`下周X` 在 resolve() 里走 weekday 路径,这里也复用 weekdayNumber,

@@ -272,4 +272,81 @@ final class TodoItemFromBasisFilterTests: XCTestCase {
         XCTAssertNil(item.dueDate, "目标语义的曜日不是时间状语,错标 user_explicit 仍要拦")
         XCTAssertEqual(item.dueHint, "日曜日", "dueHint 保留供确认页参考")
     }
+
+    // MARK: - 中英日以外的原话(词表读不懂,保留 AI 给的日期)
+
+    /// 时间词表只有中/英/日。原话是别的语言时扫不到线索,不代表用户没说日期,
+    /// AI 标 user_explicit 的日期必须保留。修复前日期被清空、钟点还在,
+    /// combine 会把任务落到**今天** 15:00,而确认页显示的是 AI 给的那天。
+    func testOtherLanguageUserExplicitKeepsAIDueDate() throws {
+        let aiDueDate = try makeDate(year: 2030, month: 3, day: 15)
+        let calendar = Calendar(identifier: .gregorian)
+        let cases: [(transcript: String, hint: String)] = [
+            ("Mañana a las tres de la tarde tengo reunión con el equipo", "Mañana a las tres de la tarde"), // 西
+            ("Reunião com a equipe amanhã às três da tarde", "amanhã às três da tarde"),                   // 葡
+            ("Rendez-vous chez le dentiste demain à quinze heures", "demain à quinze heures"),             // 法
+            ("Morgen um 15 Uhr habe ich eine Besprechung mit dem Team", "Morgen um 15 Uhr"),               // 德
+            ("Domani alle tre del pomeriggio riunione con la squadra", "Domani alle tre del pomeriggio"),  // 意
+            ("내일 오후 세 시에 팀 회의가 있어요", "내일 오후 세 시"),                                           // 韩
+            ("غدا الساعة الثالثة عصرا اجتماع مع الفريق", "غدا الساعة الثالثة عصرا"),                         // 阿
+            ("Завтра в три часа дня встреча с командой", "Завтра в три часа дня"),                         // 俄
+        ]
+        for (transcript, hint) in cases {
+            let extracted = ExtractedTodo(
+                title: transcript,
+                detail: transcript,
+                dueDate: aiDueDate,
+                dueHint: hint,
+                dueTime: "15:00",
+                dueDateBasis: .userExplicit
+            )
+            let item = TodoItem.from(extracted, rawTranscript: transcript)
+            let saved = try XCTUnwrap(item.dueDate, transcript)
+            XCTAssertEqual(calendar.startOfDay(for: saved), aiDueDate, "日期不得被改掉:\(transcript)")
+            XCTAssertTrue(item.hasDueTime, transcript)
+        }
+    }
+
+    /// 没有钟点时同样保留(修复前会变成无日期,掉进「稍后」)。
+    func testOtherLanguageUserExplicitWithoutTimeKeepsAIDueDate() throws {
+        let aiDueDate = try makeDate(year: 2030, month: 3, day: 15)
+        let extracted = ExtractedTodo(
+            title: "Pagar el alquiler",
+            detail: "Tengo que pagar el alquiler antes del viernes",
+            dueDate: aiDueDate,
+            dueHint: "antes del viernes",
+            dueDateBasis: .userExplicit
+        )
+        let item = TodoItem.from(extracted, rawTranscript: "Tengo que pagar el alquiler antes del viernes")
+        XCTAssertEqual(item.dueDate, aiDueDate)
+    }
+
+    /// 只放行 user_explicit:AI 自己都说日期不是用户明说的,别的语言也照旧清空。
+    func testOtherLanguageNonExplicitBasisStillClears() throws {
+        for basis in [DueDateBasis.titleMention, .inferred, nil] {
+            let extracted = ExtractedTodo(
+                title: "Preparar la fiesta del domingo",
+                detail: "Quiero preparar la comida para la fiesta del domingo",
+                dueDate: try makeDate(year: 2030, month: 3, day: 15),
+                dueHint: "domingo",
+                dueDateBasis: basis
+            )
+            let item = TodoItem.from(extracted, rawTranscript: "Quiero preparar la comida para la fiesta del domingo")
+            XCTAssertNil(item.dueDate, "basis=\(String(describing: basis))")
+        }
+    }
+
+    /// 放行不能漏到中英日:原话没有任何时间词、AI 却标了 user_explicit,仍要清空。
+    func testCueLanguagesWithoutCueStillClear() throws {
+        for transcript in ["Buy groceries and clean the kitchen", "帮我记一下买菜和拿快递", "洗濯物を取り込んで掃除をする"] {
+            let extracted = ExtractedTodo(
+                title: transcript,
+                detail: transcript,
+                dueDate: try makeDate(year: 2030, month: 3, day: 15),
+                dueDateBasis: .userExplicit
+            )
+            let item = TodoItem.from(extracted, rawTranscript: transcript)
+            XCTAssertNil(item.dueDate, "没说日期的不该留下日期:\(transcript)")
+        }
+    }
 }

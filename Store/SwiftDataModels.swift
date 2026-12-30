@@ -426,7 +426,8 @@ extension TodoItem {
     /// - `.userExplicit`(AI 说用户明确表达):
     ///   - rawTranscript == nil → 保留(没法校验,信 AI)
     ///   - rawTranscript 非空 + hasExplicitTimeCue → 保留(双重确认)
-    ///   - rawTranscript 非空 + 无 cue → 清空(AI 错标,方案 3 兜底拦截)
+    ///   - rawTranscript 非空 + 无 cue + 原话是中/英/日 → 清空(AI 错标,方案 3 兜底拦截)
+    ///   - rawTranscript 非空 + 无 cue + 原话是别的语言 → 保留(词表读不懂,没法校验,信 AI)
     /// - `.titleMention` / `.inferred` / nil(AI 说不明确):
     ///   - rawTranscript 非空 + 有 cue → 用 `TodoDueDateResolver.resolve` 扫 transcript 兜底算日期
     ///   - 其他 → 清空(保守)
@@ -452,8 +453,8 @@ extension TodoItem {
 
         switch extracted.dueDateBasis {
         case .userExplicit:
-            // rawTranscript 非空 + 无 cue = AI 错标,清空;其他情况保留
-            if rawTranscript != nil && !hasCue {
+            // 读得懂的原话里没有 cue = AI 错标,清空;其他情况保留
+            if let rawTranscript, !hasCue, TodoDueDateResolver.canReadTimeCue(in: rawTranscript) {
                 extracted.dueDate = nil
                 return true
             }
