@@ -775,7 +775,8 @@ final class DomainModuleTests: XCTestCase {
         let reference = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 5, day: 4)))
         for (hint, day) in [
             ("in one day", 5), ("in about 3 days", 7), ("within 3 days", 7), ("3 days later", 7),
-            ("in 2-3 days", 7), ("in two or three days", 7), ("in the next 3 days", 7),
+            ("in 2-3 days", 7), ("in two or three days", 7), ("in another 3 days", 7), ("in the next 3 days", 7),
+            ("call back after 3 days", 7), ("I have 3 days to finish the report", 7), ("only 3 days left to return it", 7),
             ("every day for 10 days, starting in 3 days", 7),
         ] {
             let result = try XCTUnwrap(TodoDueDateResolver.resolve(dueHint: hint, referenceDate: reference, calendar: calendar), hint)
@@ -788,6 +789,7 @@ final class DomainModuleTests: XCTestCase {
         for text in [
             "Take the antibiotics three times a day for the next 5 days", "Run every day for 10 days",
             "Stretch every day for ten days", "Stretch every day in the next 5 days", "Journal every day over the next 7 days",
+            "In the next 5 days, take the antibiotics three times a day", "Take the pills daily and stop after 5 days",
             "Water the plants every 3 days", "Pack for a 5 day trip", "Order 30 days of contact lenses",
             "One day I want to learn piano",
         ] {

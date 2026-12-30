@@ -336,21 +336,32 @@ enum TodoDueDateResolver {
         "六": 6, "七": 7, "八": 8, "九": 9, "十": 10, "两": 2
     ]
 
-    /// 「in 3 days」「in 2-3 days」「three days from now」「3 days later」。
+    /// 「in 3 days」「in about 2-3 days」「three days from now」「3 days later」:N 天后。
     ///
-    /// 光有「N days」是时长或频率(for the next 5 days / every 3 days / a 5 day trip),不是
-    /// N 天后:曾把「接下来 5 天每天吃药」算成 5 天后才开始(en-022)。
+    /// 光有「N days」是时长或频率(for the next 5 days / every 3 days / a 5 day trip),不算:
+    /// 曾把「接下来 5 天每天吃药」存成 5 天后才开始(en-022)。
     private static let englishDaysOffset = #/
-        \b (?: day | daily ) \s+ (?: in | within ) \s+ (?: the \s+ )? next \b   # 「every day in the next 5 days」是连续 5 天:在这里匹配掉,不算偏移
-      | \b (?: in | within ) \s+ (?: (?: about | around | like | (?: the \s+ )? next ) \s+ )?
+        \b in \s+ (?: (?: about | around | like | just | only | exactly | roughly | maybe | another | less \s+ than ) \s+ )?
         (?: [a-z\d]+ (?: - | \s+ (?: to | or ) \s+ ) )? (\d+ | [a-z]+) \s+ days? \b
       | \b (\d+ | [a-z]+) \s+ days? \s+ (?: later | from \s+ now ) \b
+    /#
+
+    /// 「in the next 5 days」「within / after 5 days」「I have 5 days to…」「5 days left」:
+    /// 一次性的事是 5 天后到期;每天做的事说的是做几天(「every day, stop after 5 days」),不算。
+    private static let englishDaysLimit = #/
+        \b (?: (?: in | within ) \s+ (?: the \s+ )? next | within | after | wait | have (?= \s+ \w+ \s+ days? \s+ to \b ) ) \s+
+        (?: about \s+ )? (?: [a-z\d]+ (?: - | \s+ (?: to | or ) \s+ ) )? (\d+ | [a-z]+) \s+ days? \b
+      | \b (\d+ | [a-z]+) \s+ days? \s+ left \b
+    /#
+    private static let englishRepeats = #/
+        \b (?: every | everyday | daily | nightly | each \s+ (?: day | morning | evening | night ) | (?: a | per ) \s+ day ) \b
     /#
 
     /// 从文本中提取 "N days from now" / "in N days" / "N天后" 的天数偏移。
     /// 支持阿拉伯数字和英文/中文拼写数字。
     private static func daysOffset(in lowercased: String, original: String) -> Int? {
-        for match in lowercased.matches(of: englishDaysOffset) {
+        let limits = lowercased.contains(englishRepeats) ? [] : lowercased.matches(of: englishDaysLimit)
+        for match in lowercased.matches(of: englishDaysOffset) + limits {
             if let number = match.output.1 ?? match.output.2,
                let days = Int(number) ?? englishNumberWords[String(number)] {
                 return days
