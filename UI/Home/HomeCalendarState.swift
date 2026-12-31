@@ -216,6 +216,10 @@ struct HomeCalendarState {
         var older: [TodoItemData] = []
     }
 
+    /// 过期任务的过滤与排序口径就在这里;`overdueTodos`(今日页横幅)只是取 `recent` 的薄封装。
+    /// 两组都按 dueDate 升序(最早过期的在上),同一时刻按 sortOrder、再按 id 保证稳定。
+    /// `recent` 是 dueDate 落在 [today − lookbackDays, today) 的,`older` 是更早的。
+    /// - Parameter today: 语义今天的自然日 0 点(HomeView.semanticToday);传了非 0 点也会先归到日界。
     static func overdueGroups(
         from todos: [TodoItemData],
         today: Date,
@@ -267,13 +271,15 @@ struct HomeCalendarState {
         overdueGroups(from: todos, today: today, lookbackDays: lookbackDays, calendar: calendar).recent
     }
 
-    /// 清单按天分组:新的日子在上;同一天里保持传入的先后。
+    /// 清单里的一天:当天的日期标题和这一天的任务。
     struct OverdueDaySection: Identifiable {
         let day: Date
         let todos: [TodoItemData]
         var id: Date { day }
     }
 
+    /// 清单按天分组:新的日子在上;同一天里保持传入的先后。
+    /// 传入的任务都应有 `dueDate`(即 `overdueGroups` 的结果):没有日期的会一起归到 `distantPast` 那一节。
     static func overdueDaySections(_ todos: [TodoItemData], calendar: Calendar) -> [OverdueDaySection] {
         Dictionary(grouping: todos) { calendar.startOfDay(for: $0.dueDate ?? .distantPast) }
             .map { OverdueDaySection(day: $0.key, todos: $0.value) }
