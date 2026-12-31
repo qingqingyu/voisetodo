@@ -33,6 +33,11 @@ enum WarmTheme {
     // 手绘风格 - 纸张色（名称保留,值跟随整体冷化）
     static let paperBackground = Color(light: "F6F7F9", dark: "1F2022")
 
+    /// 便利贴底色(2026-12,docs/overdue-sticky-note-task.md)。**只给日历页的过期便利贴用**,
+    /// 不进其它界面。两行字(textSecondary 12 / textPrimary 13.5)在其上的对比度:
+    /// 浅色 4.88 / 12.8,深色 4.72 / 8.86,均过 WCAG AA。
+    static let stickyNote = Color(light: "FFF1B8", dark: "2F2917")
+
     // 文字色 - 深墨蓝。
     static let textPrimary = Color(light: "1E2A3A", dark: "C5CBD3")
     static let textSecondary = Color(light: "5C6A7A", dark: "8A94A4")

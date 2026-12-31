@@ -343,6 +343,12 @@ struct HomeView<Store: HomeTodoStore>: View {
     @State private var overdueCatchUpTodos: [TodoItemData]?
     /// 「长按任务可以改期」一次性提示是否已出过(2026-12)。出过一次就永不再出。
     @AppStorage("hasShownMonthBarLongPressHint") private var monthBarLongPressHintShown = false
+    /// 便利贴哪天收起的(点过 × 或移动过),"2026-12-31";空串 = 没有。只管当天,第二天自动再出现。
+    @AppStorage(OverdueNoteView.hiddenDayKey) private var overdueNoteHiddenDay = ""
+    /// 点开便利贴那一刻的任务快照。非 nil 时弹出清单。
+    @State private var overduePick: OverduePick?
+    /// 清单里点了移动的任务。等清单收起后再写库,提示才不会被清单挡住。
+    @State private var overduePickedIDs: [UUID] = []
     /// 「没能识别」卡片「编辑原文」的编辑中条目。非 nil 时挂编辑 sheet
     /// (`.sheet(item:)` 与 selectedTodo 的 fullScreenCover 同模式,dismiss 自动置 nil)。
     @State private var editingUnparsedTodo: TodoItemData?
@@ -1041,11 +1047,12 @@ struct HomeView<Store: HomeTodoStore>: View {
         // 单次计算当日统计,避免 statsHidden / progressBarRow 各调一遍。
         let dayStats = selectedDayStats()
         let statsHidden = store.todos.isEmpty || dayStats.total == 0 || calendarLoadState == .error
+        let overdueNote = overdueNoteGroups   // 便利贴数据,每次重绘只算一次
         // 两行化(2026-12):上 8 + 标题行 44 + 间 8 + 切换行 32 + 下 8 = 100pt。
         // 统计入口并进切换行右侧后,statsHidden 翻转只淡入淡出,头部高度恒定,
         // 月历网格不再因选中日有无任务而整块重排(原独立进度行会 ±44pt)。
         return VStack(alignment: .leading, spacing: WarmSpacing.xs) {
-            // 左右分布（对齐 HTML 设计稿）：左=标题组，右=进度环+设置齿轮。
+            // 左右分布（对齐 HTML 设计稿）：左=标题组，中=日历页便利贴(有剩余宽度才画)，右=额度胶囊+设置齿轮。
             // 拖拽时整行向上滑出 + 淡出(导航类,与当下排程动作无关)。
             HStack(alignment: .center, spacing: WarmSpacing.md) {
                 if selectedBottomTab == .today {
@@ -1078,8 +1085,10 @@ struct HomeView<Store: HomeTodoStore>: View {
                     // monthTitleText 是「当前月 Text」与「backToTodayTitleButton 内 Text」
                     // 的共享样式来源——避免两处字号/颜色/scaleFactor 分叉。
                     //
-                    // layoutPriority(1) 保护月份标题优先于 Spacer/statsBadge/Grid 按钮拿到
+                    // layoutPriority(1) 保护月份标题优先于便利贴 / 额度胶囊 / 齿轮拿到
                     // 所需宽度，避免再次触发月份名被挤到 0 宽（不论当前/非当前月分支均需要）。
+                    // 便利贴只在日历页出现,layoutPriority 0.5:标题先拿够,再轮到它;
+                    // 放不下(窄屏 / 大字号)就整张不画,月份和右侧两组宽度照旧。
                     if isViewingCurrentPeriod {
                         monthTitleText
                             .frame(minHeight: WarmSize.touch, alignment: .center)
@@ -1090,16 +1099,30 @@ struct HomeView<Store: HomeTodoStore>: View {
                     }
                 }
 
-                Spacer()
+                // 日历页便利贴(docs/overdue-sticky-note-task.md):有剩余宽度才画(ViewThatFits),
+                // 标题 1 > 便利贴 0.5 > 右侧两组 0。
+                if let overdueNote {
+                    overdueNoteSlot(overdueNote)
+                }
 
-                // 额度胶囊是独立视图(HomeQuotaPillView)、自己订阅订阅状态与用量——
-                // 不让这两个高频变化的 ObservableObject 挂在 HomeView 上整页重算。
-                HomeQuotaPillView()
-                settingsButton
+                HStack(spacing: WarmSpacing.md) {
+                    // Spacer 只在没有便利贴时出现:
+                    // - 没有便利贴时要有它。标题、胶囊、齿轮分到的宽度才和改之前一样,今日页才不会变。
+                    // - 有便利贴时不能有它。它会和胶囊平分剩下的宽度,大屏手机上胶囊也会缩成「Pro」。
+                    if overdueNote == nil { Spacer() }
+
+                    // 额度胶囊是独立视图(HomeQuotaPillView)、自己订阅订阅状态与用量——
+                    // 不让这两个高频变化的 ObservableObject 挂在 HomeView 上整页重算。
+                    HomeQuotaPillView()
+                    settingsButton
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
+            .animation(motionAnim(WarmAnimation.springStandard), value: overdueNote != nil)
 
             // 统计入口(细进度条 + X / Y)2026-12 从独立行并进切换行右侧:
-            // 标题行已有额度胶囊和齿轮,不再往里加东西;并进切换行后 statsHidden
+            // 标题行已有额度胶囊和齿轮,不再往里加东西(日历页的便利贴除外——它有剩余
+            // 宽度才画,放不下就整张不画);并进切换行后 statsHidden
             // 翻转只影响本行内容淡入淡出,头部总高恒 100pt(见 viewSwitcher)。
             viewSwitcher(total: dayStats.total, completed: dayStats.completed, statsHidden: statsHidden)
                 // minHeight(不裁切)而非固定 height+clipped:WarmFont 用 relativeTo: 跟随
@@ -1126,6 +1149,14 @@ struct HomeView<Store: HomeTodoStore>: View {
         // .contain:容器 identifier 不覆盖子元素的(同 VoiceTodoApp HomeRootView 处说明)。
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("HomeHeader")
+        // 便利贴清单:挂在 headerView 上(homeRootAndOverlays / body 那串修饰符已贴着类型检查上限),
+        // 不挂在便利贴上——便利贴一收起,清单会跟着没。收起后才写库(moveOverduePicks)。
+        .sheet(item: $overduePick, onDismiss: moveOverduePicks) { pick in
+            OverduePickSheet(groups: pick.groups, calendar: calendar) { ids in
+                overduePickedIDs = ids
+                overduePick = nil
+            }
+        }
     }
 
     // MARK: - View Switcher
@@ -1857,9 +1888,11 @@ struct HomeView<Store: HomeTodoStore>: View {
         }
         guard hasMovableOverdue else { return }
         try? await Task.sleep(for: .seconds(1))
+        // 便利贴在时不出:两个叠在一起看不清。没出成的,下次进日历页会再判断。
         guard !Task.isCancelled,
               !monthBarLongPressHintShown,
               selectedBottomTab == .calendar,
+              overdueNoteGroups == nil,
               !coordinator.showToast else { return }
         monthBarLongPressHintShown = true
         coordinator.showToast(message: String(localized: "home.hint.month_bar_long_press"), style: .info)
@@ -1890,6 +1923,46 @@ struct HomeView<Store: HomeTodoStore>: View {
         // 没做完的步骤第二天自动收回稍后,不算过期。
         let visibleTodos = HomeCalendarState.removing(hiddenLaterStepIDs, from: store.todos)
         return HomeCalendarState.overdueTodos(from: visibleTodos, today: today, calendar: calendar)
+    }
+
+    /// 日历页便利贴的数据(docs/overdue-sticky-note-task.md);nil = 现在不该出现。
+    /// 便宜的条件放前面:折叠手势期间头部每帧都会重算。
+    /// 只在看本月(收成周条时是本周)、列表可见、日历没在报错、今天没收起过时出现;
+    /// 只剩更早的也不出现(没有可勾的)。
+    private var overdueNoteGroups: HomeCalendarState.OverdueGroups? {
+        guard selectedBottomTab == .calendar, isListVisible,
+              calendarLoadState != .error, isViewingCurrentPeriod else { return nil }
+        let today = semanticToday
+        guard !HomeCalendarState.isOverdueNoteHidden(
+            hiddenDay: overdueNoteHiddenDay, today: today, calendar: calendar
+        ) else { return nil }
+        let visibleTodos = HomeCalendarState.removing(hiddenLaterStepIDs, from: store.todos)
+        let groups = HomeCalendarState.overdueGroups(from: visibleTodos, today: today, calendar: calendar)
+        return groups.recent.isEmpty ? nil : groups
+    }
+
+    /// 便利贴在标题行里的位置。布局上只占 44pt 高,头部总高仍是 100pt;
+    /// 便利贴本身约 50pt,上下各多画 3pt。
+    private func overdueNoteSlot(_ groups: HomeCalendarState.OverdueGroups) -> some View {
+        ViewThatFits(in: .horizontal) {
+            OverdueNoteView(
+                count: groups.recent.count,
+                onOpen: {
+                    HapticFeedback.light()
+                    overduePickedIDs = []
+                    overduePick = OverduePick(groups: groups)
+                },
+                onDismiss: {
+                    overdueNoteHiddenDay = TodoOccurrenceData.dayKey(for: semanticToday, calendar: calendar)
+                }
+            )
+            // 放不下就不画。不能写 EmptyView:它不算子视图,会退回去硬画便利贴。
+            Color.clear.frame(width: 0, height: 0)
+        }
+        .frame(height: WarmSize.touch)
+        .layoutPriority(0.5)   // 标题 1 > 便利贴 0.5 > 胶囊和齿轮 0
+        .zIndex(1)             // × 的点击区压过旁边的胶囊
+        .transition(.offset(y: -10).combined(with: .opacity))
     }
 
     /// `monthHomeView` 容器的 a11y identifier。只含一个 a11y 子元素的 `.contain` 容器会被 SwiftUI
@@ -3097,6 +3170,53 @@ struct HomeView<Store: HomeTodoStore>: View {
             VoiceTodoLog.store.error("home.move_to_day.failed id=\(todoId.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
             coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
         }
+    }
+
+    /// 便利贴清单收起以后才写库(docs/overdue-sticky-note-task.md)。没点移动就关掉的,ids 是空的。
+    private func moveOverduePicks() {
+        let ids = overduePickedIDs
+        overduePickedIDs = []
+        guard !ids.isEmpty else { return }
+        moveTodosToToday(ids)
+    }
+
+    /// 把清单里勾的任务一次移到今天。逐条写库,口径和单条 `moveTodo` 一样(保留钟点 / 时段,
+    /// 跨天整段平移;每移一件复盘「推迟」记一次,撤销不抹)。
+    /// - 全移成:今天收起便利贴,提示「已把 N 件挪到今天」带「撤销」。
+    /// - 有没移成的:报错,便利贴留着,可以再点一次;已经移成的不退回。
+    private func moveTodosToToday(_ ids: [UUID]) {
+        let today = semanticToday
+        var moved: [TodoItemData] = []
+        var failed = false
+        for id in ids {
+            // 清单开着的时候,小组件可能已经把它划掉了。
+            guard let todo = store.findTodo(by: id), !todo.isCompleted, todo.abandonedAt == nil else { continue }
+            do {
+                try coordinator.updateTodoDetail(id, update: rescheduleUpdate(for: todo, toDay: today))
+                moved.append(todo)
+            } catch {
+                failed = true
+                VoiceTodoLog.store.error("home.move_overdue.failed id=\(id.uuidString, privacy: .public) error=\(VoiceTodoLog.errorSummary(error), privacy: .public)")
+            }
+        }
+        if !moved.isEmpty { occurrenceRevision += 1 }
+        // 有没移成的:报错,便利贴留着,可以再点一次。
+        guard !failed else {
+            coordinator.showToast(message: ErrorMessages.storageError, style: .warning)
+            return
+        }
+        guard !moved.isEmpty else { return }
+        overdueNoteHiddenDay = TodoOccurrenceData.dayKey(for: today, calendar: calendar)
+        HapticFeedback.success()
+        coordinator.showToast(
+            message: String(format: String(localized: "home.overdue.moved_all"), moved.count),
+            style: .success,
+            actionTitle: String(localized: "common.undo"),
+            action: {
+                moved.forEach { restoreSchedule(of: $0) }
+                overdueNoteHiddenDay = ""
+            }
+        )
     }
 
     /// 把 `todo` 挪到 `day` 的完整更新:保留钟点 / 时段 / 重复规则,跨天事件整体平移,清掉 dueHint。

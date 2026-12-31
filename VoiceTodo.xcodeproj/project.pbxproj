@@ -93,6 +93,7 @@
 		4AB972DA20B3F39F7CF38936 /* VoiceTodoWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EF2D0CB67DB19BC94E5EDCDF /* VoiceTodoWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		4C2C8C447380E65A31719875 /* FirstVoiceTrialHintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6D93F2C13AABA20913A8762 /* FirstVoiceTrialHintView.swift */; };
 		4D8FB5E7B426E3264F5508DA /* PermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8AA736F8E3D8D0C5F71A1DA /* PermissionManager.swift */; };
+		4FBE641A91B2937FCC3CB192 /* OverdueNoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F1FDB2E85EC3F48786575C /* OverdueNoteView.swift */; };
 		5291761FCF494BDEAA7BD23D /* TelemetryUploader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BD69F514ED13C8FE0AA07FB /* TelemetryUploader.swift */; };
 		52B00D1E8C1927DF8CF37B0B /* TodoSystemIndexSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85E9AB7F2183632652F2137D /* TodoSystemIndexSync.swift */; };
 		52BEC6B149B928AB3B0A6027 /* IMPLEMENTATION_SUMMARY.md in Resources */ = {isa = PBXBuildFile; fileRef = 180D44F636BC72F7283BB347 /* IMPLEMENTATION_SUMMARY.md */; };
@@ -213,6 +214,7 @@
 		AEE64F8C3E55ED1FD016B42A /* DetailKeyboardUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACE8E927A8B4BDB097F09BCC /* DetailKeyboardUITests.swift */; };
 		AF363715463A8D15DFF0C17B /* TaskEventModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C23C812F5069BEC8DA00345 /* TaskEventModels.swift */; };
 		B0BF0CB8B48FBA279735ECB1 /* TodoSpan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34323022C7F0609A2B65B174 /* TodoSpan.swift */; };
+		B0C8ACEE972206C03519F817 /* OverduePickSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF95FEC03B46E185E7A3559 /* OverduePickSheet.swift */; };
 		B1D936E0475C10D73004F39B /* TodoItemReminderTimesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146CB1C71B58BA447C811552 /* TodoItemReminderTimesTests.swift */; };
 		B1E3FC7CFA283CF502389501 /* PermissionManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF5DE4C3511E13DAD7A2DEAC /* PermissionManagerTests.swift */; };
 		B37971A9DC2455E1C3CDA5D5 /* DataHealthDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF4922F02A852AE4F099A6BE /* DataHealthDiagnostics.swift */; };
@@ -345,6 +347,7 @@
 		1167DFCC2D46703F8A7053E6 /* ExtractorCircuitBreaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtractorCircuitBreaker.swift; sourceTree = "<group>"; };
 		118F9CBFB082C7C28CF837C9 /* ReviewAggregator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewAggregator.swift; sourceTree = "<group>"; };
 		146CB1C71B58BA447C811552 /* TodoItemReminderTimesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoItemReminderTimesTests.swift; sourceTree = "<group>"; };
+		14F1FDB2E85EC3F48786575C /* OverdueNoteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverdueNoteView.swift; sourceTree = "<group>"; };
 		15CDFA73C98754992F84593C /* ReviewEntryDismissStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewEntryDismissStore.swift; sourceTree = "<group>"; };
 		16666C5F1503023697E609E7 /* PendingRecoveryFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingRecoveryFlowTests.swift; sourceTree = "<group>"; };
 		17E151F244003A66D9F29EAD /* SimultaneousDragGesture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SimultaneousDragGesture.swift; sourceTree = "<group>"; };
@@ -568,6 +571,7 @@
 		FA1892EC44E6D1583C938EDB /* TodoEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoEntity.swift; sourceTree = "<group>"; };
 		FB318CD8E5F0584EB9C04A4D /* TodoItemRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoItemRow.swift; sourceTree = "<group>"; };
 		FBE2483F4751821F1635F70B /* OpenTodoIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenTodoIntent.swift; sourceTree = "<group>"; };
+		FCF95FEC03B46E185E7A3559 /* OverduePickSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverduePickSheet.swift; sourceTree = "<group>"; };
 		FE0F34D4EEF428C3D1910591 /* FirstVoiceTrial.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstVoiceTrial.swift; sourceTree = "<group>"; };
 		FE4F86105DF065B995955FC1 /* UITestModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestModels.swift; sourceTree = "<group>"; };
 		FFD01917A51018EA70BAD21A /* CompleteTodoIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompleteTodoIntent.swift; sourceTree = "<group>"; };
@@ -971,6 +975,8 @@
 				BFA5691B44AEA593B00AAE61 /* HomeSettingsSheet.swift */,
 				C614E969A8BA60A97BA3808D /* HomeView.swift */,
 				05E52132BE9FD2C054C77F9F /* LaterStepViews.swift */,
+				14F1FDB2E85EC3F48786575C /* OverdueNoteView.swift */,
+				FCF95FEC03B46E185E7A3559 /* OverduePickSheet.swift */,
 				696FC5DE2B22738BA1CA769F /* PendingDateTodoRow.swift */,
 				B089B83D18F62D12A4885791 /* PersonalGlossaryView.swift */,
 				CA1115CC23A701919FEC80DE /* TimeEditPopover.swift */,
@@ -1329,6 +1335,8 @@
 				02B7DC7A5517AF12E9C09BAA /* NumberPopModifier.swift in Sources */,
 				35692E679C1A43B18A8CE5E6 /* OnboardingView.swift in Sources */,
 				D8C19AE6B76C20E93DB8D56F /* OpenTodoIntent.swift in Sources */,
+				4FBE641A91B2937FCC3CB192 /* OverdueNoteView.swift in Sources */,
+				B0C8ACEE972206C03519F817 /* OverduePickSheet.swift in Sources */,
 				48C1AA44636F097DE0F0EDDF /* ParseCorrectionTelemetry.swift in Sources */,
 				EE808A2AB9D334FF26DEEA9E /* ParseExpressionClassifier.swift in Sources */,
 				228A792319476808CB6AE1DC /* PaywallView.swift in Sources */,

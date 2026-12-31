@@ -68,6 +68,9 @@ struct VoiceTodoApp: App {
             // 状态——上一轮测试点过的 × 若残留,回顾页入口卡在后续用例里 7 天
             // 不出现,依赖它的截图/流程用例会连环误红。
             UserDefaults.standard.removeObject(forKey: ReviewEntryDismissStore.dismissedAtKey)
+            // 便利贴「今天收起」标记一并清:重置 = 全新安装,日历页便利贴不该被上一轮
+            // 测试点过的 × 挡到第二天。
+            UserDefaults.standard.removeObject(forKey: OverdueNoteView.hiddenDayKey)
             VoiceTodoLog.app.warning("app.init.reset_user_data")
         }
 
