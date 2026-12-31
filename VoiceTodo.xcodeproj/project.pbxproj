@@ -71,6 +71,7 @@
 		3948A1055B12A8EF83E6F717 /* DayClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79AC32962B30F2731167C4C9 /* DayClock.swift */; };
 		3A438D3019911BC5C714C97F /* ToggleTodoIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 437110FA8FB9C002DB8EB91A /* ToggleTodoIntent.swift */; };
 		3B3107364CF56EB9AF4F4747 /* ReviewStepTriage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98BEC5C86D074C537C414D13 /* ReviewStepTriage.swift */; };
+		3BAB5F2607A9342931224064 /* OverdueNoteUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEF594ABDE33CAF911FCCFDC /* OverdueNoteUITests.swift */; };
 		3BE7C9060EA6C5A0D9B41689 /* HomeSelectedDayListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4301D14C978D031BFD015A3 /* HomeSelectedDayListView.swift */; };
 		3C56F5A3BCE7DE3FE49B9A5A /* ExtractDateAuditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D52CDF88FF1385E5095B3EEC /* ExtractDateAuditor.swift */; };
 		3CFC8147CD35803BDC65D9E9 /* WidgetSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DC7557E009F9B5CC116A814 /* WidgetSnapshotTests.swift */; };
@@ -197,6 +198,7 @@
 		A4690AF940DA8DC273FCF293 /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF15A5145BE507157378E89D /* StoreTests.swift */; };
 		A65057AD970099A77B0CD5AE /* InsightContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2EEA404F02BAFB8A44F1473 /* InsightContext.swift */; };
 		A7148EA757F1A52848A38DD1 /* RecurrenceEndResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77211AEB04E569C566392E9F /* RecurrenceEndResolver.swift */; };
+		A729BD71E33F2FED51526E23 /* OverdueNoteShotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D10DEC1BF759DD74D61D67C /* OverdueNoteShotsTests.swift */; };
 		A7F3A2465B40845B413F39CD /* AppCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F96726C1BE4F8F0F17643EE /* AppCoordinatorTests.swift */; };
 		A8D699210955F41BCB471176 /* CorrectionTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B96BB2E9AD6E94FB072CFE9F /* CorrectionTracker.swift */; };
 		A8E5F6B53344DD5FC5E8AE82 /* IntentNotificationReconcilerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5628A4102ACFE6756F38C2CA /* IntentNotificationReconcilerTests.swift */; };
@@ -408,6 +410,7 @@
 		57EF039D3DBBCB65393E54EC /* MockStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockStore.swift; sourceTree = "<group>"; };
 		5B39E4BF0A75D61C1EE7CFD9 /* ReviewSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSessionStore.swift; sourceTree = "<group>"; };
 		5C091B6AB4B34F29573A3FFA /* TodoQueryActor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodoQueryActor.swift; sourceTree = "<group>"; };
+		5D10DEC1BF759DD74D61D67C /* OverdueNoteShotsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverdueNoteShotsTests.swift; sourceTree = "<group>"; };
 		5E53F2E7063A19CACE9CCE54 /* SystemCalendarReadingProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemCalendarReadingProtocol.swift; sourceTree = "<group>"; };
 		604740AECB682D7BB9FF5F49 /* ValuePropCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ValuePropCard.swift; sourceTree = "<group>"; };
 		60BCF24EA61F52842519A1D6 /* HomeMonthHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeMonthHeaderView.swift; sourceTree = "<group>"; };
@@ -558,6 +561,7 @@
 		E8B990F52281014B4F9AED93 /* UnscheduledDrawer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnscheduledDrawer.swift; sourceTree = "<group>"; };
 		ED82541E8857CCCA962339FC /* RecordingActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingActivityAttributes.swift; sourceTree = "<group>"; };
 		EDF5820B1E3978DDE95D48ED /* ReviewNotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewNotificationScheduler.swift; sourceTree = "<group>"; };
+		EEF594ABDE33CAF911FCCFDC /* OverdueNoteUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverdueNoteUITests.swift; sourceTree = "<group>"; };
 		EF0A1EBC09C2EEC71D8D6946 /* TelemetryUploaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryUploaderTests.swift; sourceTree = "<group>"; };
 		EF15A5145BE507157378E89D /* StoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTests.swift; sourceTree = "<group>"; };
 		EF2D0CB67DB19BC94E5EDCDF /* VoiceTodoWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = VoiceTodoWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -1083,6 +1087,8 @@
 				923052D2F0F2BD6AB9CBF6B5 /* CalendarHomeUITests.swift */,
 				ACE8E927A8B4BDB097F09BCC /* DetailKeyboardUITests.swift */,
 				33474CF5A8EE7210A3300AD9 /* HomeHeaderCompactShotsTests.swift */,
+				5D10DEC1BF759DD74D61D67C /* OverdueNoteShotsTests.swift */,
+				EEF594ABDE33CAF911FCCFDC /* OverdueNoteUITests.swift */,
 				B96A49A1720DAE4B22CC1E7B /* ReviewEntryCardDismissUITests.swift */,
 				363B0932B46C09131261B1D1 /* ReviewFlowV6ScreenshotUITests.swift */,
 				82C49DF6C01550C908A074AF /* ReviewSheetDismissUITests.swift */,
@@ -1490,6 +1496,8 @@
 				B66A6F9E7262A019BCA450DE /* CalendarHomeUITests.swift in Sources */,
 				AEE64F8C3E55ED1FD016B42A /* DetailKeyboardUITests.swift in Sources */,
 				44973185870D29E2F2BC5C4C /* HomeHeaderCompactShotsTests.swift in Sources */,
+				A729BD71E33F2FED51526E23 /* OverdueNoteShotsTests.swift in Sources */,
+				3BAB5F2607A9342931224064 /* OverdueNoteUITests.swift in Sources */,
 				8C988701936E8AE88C156913 /* ReviewEntryCardDismissUITests.swift in Sources */,
 				6BBFF26FFA394A3E2097C9E4 /* ReviewFlowV6ScreenshotUITests.swift in Sources */,
 				CF5754750162B4AA64E79976 /* ReviewSheetDismissUITests.swift in Sources */,

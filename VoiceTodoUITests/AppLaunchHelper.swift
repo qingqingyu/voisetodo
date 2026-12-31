@@ -76,8 +76,11 @@ class AppLaunchHelper {
     }
 
     /// 启动 App 并预置待办数据
-    /// - Parameter todos: 预置的待办数据
-    func launchWithPresetTodos(_ todos: [UITestTodoPayload]) {
+    /// - Parameters:
+    ///   - todos: 预置的待办数据
+    ///   - resetUserData: 是否同时 `--reset-user-data`。预置任务只存在内存里,重启后要重新种;
+    ///     验证「UserDefaults 里的状态跨启动保留」的用例重启时传 `false`(docs/overdue-sticky-note-task.md §5.2)。
+    func launchWithPresetTodos(_ todos: [UITestTodoPayload], resetUserData: Bool = true) {
         var arguments = ["--preset-todos"]
         do {
             let data = try JSONEncoder().encode(todos)
@@ -91,7 +94,9 @@ class AppLaunchHelper {
             return
         }
         arguments.append("--skip-onboarding")
-        arguments.append("--reset-user-data")
+        if resetUserData {
+            arguments.append("--reset-user-data")
+        }
         configureLaunchArguments(arguments)
         app.launch()
     }

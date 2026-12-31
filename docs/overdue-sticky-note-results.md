@@ -1,0 +1,93 @@
+# 结果文档:日历页便利贴,把之前没做完的移到今天
+
+> 任务书:`docs/overdue-sticky-note-task.md`。代码基线 `main` @ `9f6f1c3`,任务分支 `task/overdue-sticky-note`
+> (从 `origin/claude/modest-galileo-u7m2g2` 开出)。只推分支,不合 `main`,不开 PR。
+> 所有数值来自 `VoiceTodoUITests/OverdueNoteShotsTests` 在模拟器上的实测(a11y 树 frame,单位 pt),
+> 「改之前」在提交 1(`1bc31146`,便利贴尚不存在)上跑同一套用例、同一份种子。
+> 截图在 `docs/overdue-sticky-note-shots/`,文件名按任务书 §6。实测日期:2026-12-31,
+> Xcode 26.6 / iOS 26.5 模拟器(iPhone 17 Pro 402×874、iPhone 17 Pro Max 440×956、iPhone SE 第 3 代 375×667)。
+
+## 1. 分支与提交
+
+分支 `task/overdue-sticky-note`,在 `origin/claude/modest-galileo-u7m2g2`(`525320fb`)之上:
+
+| 提交 | 内容 |
+|---|---|
+| `bc96cf25` | 提交 0:`xcodegen generate` 重新生成 `project.pbxproj`,登记 13 个未进工程的源文件。**没有任何 Swift 源码改动**——基线本身零编译错误、零测试失败 |
+| `1bc31146` | 提交 1:`HomeCalendarState` 新增 `OverdueGroups` / `overdueGroups` / `OverdueDaySection` / `overdueDaySections` / `isOverdueNoteHidden`,`overdueTodos` 改为 `.recent` 薄封装;4 条单测 |
+| `ce20e970` | 提交 2:`OverdueNoteView`、`OverduePickSheet`、`HomeView` 接线(状态 / 出现条件 / 槽位 / 标题行 / `.sheet` / 移动与撤销 / 长按提示让路)、`WarmTheme.stickyNote`、`--reset-user-data` 清标记、7 条三语文案、注释 |
+| 本轮提交 | 提交 3:`OverdueNoteUITests`(§5.2 三用例)、`OverdueNoteShotsTests`(§6 截图套件)、`launchWithPresetTodos(resetUserData:)`、15 张截图、本文 |
+
+## 2. 提交 0 为了让基线通过改了什么
+
+只有一件事:登记文件。基线编译和测试一次通过,没有改任何代码。
+
+- `VoiceTodo.xcodeproj/project.pbxproj`:`xcodegen generate` 后 Sources 从 218 → 231,新增且仅新增任务书列的 13 个文件
+  (`App/Intents/` 7 个、`App/TodoSystemIndexSync.swift`、`VoiceTodoTests/Intents/` 5 个);`LaterStep*` 四个文件只是 UUID 重排,文件集合不变。
+- `xcodegen` 会删掉 scheme 里 TestAction 的 `StoreKitConfigurationFileReference`,每次 generate 之后都 `git checkout --` 还原,**该删除没有提交**。
+- 环境:`Config/Secrets.xcconfig` 是主检出里的未跟踪文件,新 worktree 里要手动拷一份(已拷,gitignored,不在提交里)。
+
+## 3. 测试
+
+每个提交都跑过 §5.3 两条命令(提交 2、3 另加 UI 测试):
+
+| 命令 | 提交 0 | 提交 1 | 提交 2 / 3 |
+|---|---|---|---|
+| `xcodebuild test -only-testing:VoiceTodoTests`(iPhone 17 Pro) | 609 执行 / 0 失败 / 2 跳过 | 613 / 0 / 2(+4 新增) | 613 / 0 / 2 |
+| `arch -arm64 swift test`(SPM) | 462 执行 / 1 失败 / 0 跳过 | 462 / 1 / 0 | 462 / 1 / 0 |
+| `CalendarHomeUITests` + `OverdueNoteUITests` | — | — | 5 执行 / 0 失败(2 + 3) |
+
+- 跳过的 2 条是既有 `VoiceInputTests` 权限方法测试;`swift test` 那 1 条失败是既有的
+  `TodoDueDateShifterTests.testDSTSpringForward_fallsBackToMidnight`(CN 时区红灯,任务书 §5.3 已列),不是回归。
+- `OverdueNoteUITests` 三用例:`testMoveAndUndo`(移动和撤销)、`testDismissHidesForToday`(点 ×:切页 / 重启后仍无)、
+  `testOnlyOlderShowsNoNote`(只有更早的不出现)。
+- 截图套件 `OverdueNoteShotsTests` 8 用例:17 Pro 7 通过 1 跳过(SE / Pro Max 专属);SE 1 通过 7 跳过;
+  Pro Max 1 通过(只跑了 `test02`);「改之前」轮在提交 1 上跑 `test05` / `test06` 两张,均通过。跳过都是设备路由。
+- SE 上另跑 `OverdueNoteUITests/testDismissHidesForToday`:通过(XCUITest 点元素中心)。
+- 真机测试:没跑(见 §7)。
+
+## 4. 截图与实测(§6 逐行)
+
+测量方法:头部顶 = 设置齿轮顶 − 8(头部上内边距);头部底 = 星期行首列标签顶 − 4(网格顶部内边距);
+frame 全部取 a11y 树。齿轮 44×44 与标题行同高同位,是标题行的锚点。
+
+| # | 场景 | 文件 | 实测 | 结论 |
+|---|---|---|---|---|
+| 1 | 17 Pro,日历页,最近 11 + 更早 6,三语 | `note-zh-pro` `note-en-pro` `note-ja-pro` | 头部 **100.0**(三语同)。便利贴 zh 102.3×53.6 / en 145.3×54.8 / ja 116.3×54.0(任务书估 110 / 142 / 110)。与月份标题不相交(中文月份右缘 62.3 → 贴纸左缘 77.7,空 15.4),与齿轮不相交(贴纸右缘最大 221,齿轮左缘 338)。两行字完整。贴纸中线与标题行中线差 0.2 | ✅ |
+| 2 | SE 第 3 代、17 Pro Max,英文 | `note-en-se` `note-en-promax` | SE:头部 **100.0**,贴纸 145.3×54.8 @ (75.9, 22.6);× 视觉圆顶 12.6,伸进 20pt 状态栏带 7.4pt,但圆在 x 209–229,状态栏时间在 x ≈172–202,**不碰时间**。Pro Max:头部 **100.0**,贴纸 @ (75.7, 64.8) | ✅ |
+| 3 | 清单,中英各两张(刚打开 / 滚到底) | `sheet-{zh,en}-{top,bottom}` | 顶:三节日期(12月30日 6 / 12月29日 4 / 12月28日 1)共 11 件全勾;底:「7 天以前 6」六行全不勾、各带日期(12月23日 → 11月30日,新的在上);按钮「把 11 件移到今天」/「Move 11 to today」。长标题换行不截断 | ✅ |
+| 4 | 移动之后,提示还在 | `moved-zh` | 「已把 11 件挪到今天」+「撤销」可见;便利贴不见;今天格子出现 +3;移过来的任务钟点原样(09:00–14:00,保留钟点可见)。月格事件条 30 → 24(11 件并进今天一格,超出部分折成 +3) | ✅ |
+| 5 | 今日页,改前 / 改后同一份数据 | `today-{before,after}-zh` | 锚点 frame 逐项相等:齿轮 [338,70,44,44]、今日 tab [20,126,28,24]、日历 tab [68,126,28,24]。头部区域(y 70–510 px)像素差 425 px,**全部落在状态栏时钟末位数字**(21:01 vs 21:06) | ✅ 一模一样 |
+| 6 | 日历页没有过期任务,改前 / 改后 | `calendar-{before,after}-zh` | 同第 5 行,另加月份标题 [20,78.8,42.3,26.3] 相等;像素差同样只剩时钟末位 | ✅ 一模一样 |
+| 7 | 系统字号 AX3 | `note-ax3-zh` | 画出来了,两行完整,不截字。**但比任务书预想的大得多**:贴纸 177.0×94.9(默认档 102.3×53.6 的 1.73× / 1.77×);头部 120.0(对照组 `note-ax3-control-zh`:同样 AX3、没有过期任务,头部也是 120.0——头部变高是 Dynamic Type 本身,不是便利贴)。贴纸顶 49.1,比头部顶(70)高 21pt,底 144 压到切换行;× 点击区 y 26.5–71.6,只剩 ~10pt 在 62pt 安全区线以下 | ⚠️ 见 §6 第 4 条 |
+
+补充:便利贴和额度胶囊并排——模拟器没订阅也连不上额度服务,胶囊不渲染,**没截到**,只能真机看。
+
+## 5. 风险(§4 逐条)
+
+| # | 风险 | 实测 |
+|---|---|---|
+| 1 | 标题行宽度没量过;没有便利贴时要和改前一样 | **改前改后一致**(§4 第 5、6 行,a11y frame 相等 + 像素差只剩时钟)。有便利贴时贴纸与月份 / 齿轮都不相交(§4 第 1、2 行)。任务书 §2.2 那张「胶囊在 402 / 390 / 375 上缩成 Pro」的表**没验证**——模拟器不渲染胶囊 |
+| 2 | × 可能不好点 | 默认字号 17 Pro:点击区 44×45 @ y 42.8–87.9,状态栏 0–62,**约 20pt 伸进状态栏,剩 ~25pt 可点**(任务书估 ~27);× 视觉圆顶 55.4,在灵动岛下缘(≈48)以下 7pt,不相交。SE:点击区 y 0.1–45.2,状态栏 0–20,剩 ~25pt;视觉圆顶 12.6 进状态栏带 7.4pt,但不碰时间。XCUITest 在 17 Pro / SE 上点元素中心都命中(`testDismissHidesForToday` 两台都过;SE 的元素中心在状态栏线下 2.7pt)。**没按任务书整体下移 8pt**:默认档够用;真机误触率没测(见 §7)。AX3 档见 §6 第 7 行——点击区几乎全在状态栏里 |
+| 3 | 编译器类型检查超时 | **没出现**。`.sheet` 挂在 `headerView` 上,提交 2 一次编译通过,没抽标题组 |
+| 4 | 折叠手势变卡 | **没验证**(真机)。实现上头部每次重算只多一个 `overdueNoteGroups`:先过 4 个便宜的 guard,再做一次数组过滤 + 排序,工作集 ≤ 几百条 |
+
+## 6. 和任务书不一样的地方
+
+1. **清单行的标题没加 `.layoutPriority(1)`**(CLAUDE.md 文本规则 3)。加了会把剩余宽度全吃光,右边的日期 `Text` 被压成 0 宽、逐字竖排——第一次 smoke 截图「7 天以前」那行撑到 113pt、日期整列不见。长标题换行时同样会把分类点顶出卡片。改按任务书点名的参照 `CalendarImportView.eventRow`:标题 `maxWidth: .infinity` 当唯一可伸缩项,日期 `.fixedSize()`。标题仍是「放不下就换行,不截断」。
+2. **`testMoveAndUndo` 种 4 件**(任务书 3 件):多加一件 20 天前、长标题的,并断言更早那组的行带日期。最近 7 天仍是 2 件,按钮文案断言不变;目的是锁住第 1 条的修复。
+3. **AX3 下便利贴不是「字号固定」**。`captionFixed` / `headlineFixed` 在 AX 档位仍随 Dynamic Type 放大(实测 1.75×),任务书「放不下就不画」的 ViewThatFits 兜底仍然成立(17 Pro 放得下;SE 375 宽按推算放不下、会不画),贴纸本身不截字,符合 §6 第 7 行。但贴纸比预想高 42pt:上伸进状态栏 21pt、下压到切换行 ~21pt,× 基本点不到。**没有自己改**(任务书规则);可选处置见 §7 第 6 条。
+4. 便利贴两行 `Text` 没有写 `lineLimit` + `minimumScaleFactor`(CLAUDE.md 文本规则 1)——照任务书代码原样:`.fixedSize()` 让它不换行、按理想宽画,放不放得下交给 ViewThatFits,「不许 `…`」的意图由这两个机制兜住。
+5. 清单底部按钮补了 `.lineLimit(1).minimumScaleFactor(0.7)`(任务书只写「16 号粗体浅色字」):按钮文案带数字,长语言下防换行。
+6. 清单的底部内边距交给安全区(`safeAreaInset` 自动避开 home indicator,Pro 上正好是原型的 34pt);SE 没有 home indicator,按钮会贴屏幕底边——§6 没在 SE 上截清单,**没验证**。
+
+## 7. 还没验证的
+
+1. 真机:便利贴和「Pro · 2/100」并排不挤(模拟器无胶囊);任务书 §2.2 的屏宽 × 胶囊表。
+2. 真机:点便利贴、点 × 各 5 次无误触;× 点击区伸进状态栏那 20pt 在真机上是否真的收不到。
+3. 真机:移 11 件再撤销,日期和钟点都回去——UI 测试只验了 1 件撤销后便利贴回来;`restoreSchedule` 是既有单条路径。
+4. 真机:反复收起 / 展开月历不比以前卡。
+5. 真机:点 × 之后第二天打开便利贴又出现——`isOverdueNoteHidden` 的「只管当天」有单测;跨日 + `startHour > 0` 的真机场景没跑。
+6. AX3 档 × 几乎点不到(§6 第 7 行)。要改的话两条路:给便利贴加 `.dynamicTypeSize(...)` 上限,或 AX 档不画;需要拍板。
+7. SE 上清单底部按钮贴边(§6 第 6 条)。
+8. `--reset-user-data` 清 `overdueNoteHiddenDay` 这条只靠 `testDismissHidesForToday` 的「重启后仍无」间接覆盖(反向:不清就会错),没有单独用例。
