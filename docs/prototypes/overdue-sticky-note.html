@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>过期任务便利贴</title>
+<meta name="claude:search" content="待办应用日历页的可点击原型：顶部一张黄色便利贴提示之前没做完的任务。点它打开勾选清单，把任务移到今天；或点叉收起，再用“过一天”看它回来。任务是示例数据。">
+<!--
+=====================================================================
+ 原型：日历页「之前没做完」便利贴
+=====================================================================
+- 便利贴浮在头部第一行（月份和 Pro 胶囊之间），不挤压月历，不自动消失。
+- 点便利贴：弹出清单。最近 7 天的默认勾上，更早的默认不勾；点底部按钮移到今天，
+  顶部 toast 带「Undo」（4 秒，与 App 里带按钮的 toast 一致）。移动过当天不再出现。
+- 点 ×：当天不再出现；第二天还有没做完的会再出现。
+- 版式按当前代码：两行头部、56pt 录音键、月历行高分配（HomeMonthHeaderView.allocateRowHeights）。
+- 界面文字是英文（跟手机系统语言一致），落地时要补 zh/en/ja。
+- 示例数据是编的，不是真实用户数据。
+=====================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<style>
+/* Layout: one 402x874 phone, scaled to fit, with two prototype controls above it. Single light theme, tokens from WarmTheme. */
+:root{
+  --stage:#E7E9ED; --bg:#F4F5F7; --card:#FFFFFF; --ink:#1E2A3A; --action:#2A3445;
+  --muted:#5C6A7A; --faint:#8E97A4; --line:#EAECEF; --coral:#FF8A6B; --coral-ink:#C44F35;
+  --ok:#7BC47F; --note:#FFF1B8;
+  --font:"Avenir Next","Nunito Sans",-apple-system,"PingFang SC","Hiragino Sans GB",sans-serif;
+  --serif:ui-serif,"New York",Georgia,serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--stage);color:var(--ink);font-family:var(--font);display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 16px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+
+.bar{width:100%;max-width:430px;display:flex;align-items:center;gap:10px;font-size:13px;line-height:1.4;color:var(--muted)}
+.bar p{flex:1;min-width:0;min-height:36px;display:flex;align-items:center}
+.bar button{flex:none;height:32px;padding:0 12px;border-radius:16px;background:var(--card);color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap}
+
+.fit{position:relative;flex:none}
+.phone{position:absolute;left:10px;top:10px;width:402px;height:874px;transform-origin:-10px -10px;background:var(--bg);border-radius:55px;overflow:hidden;box-shadow:0 0 0 10px #16181C}
+
+.status{position:absolute;inset:0 0 auto;height:62px;font-size:17px;font-weight:600}
+.status time{position:absolute;left:34px;top:19px}
+.status .island{position:absolute;left:138px;top:11px;width:126px;height:37px;border-radius:19px;background:#000}
+.status svg{position:absolute;right:30px;top:23px;width:52px;height:13px}
+.home{position:absolute;left:134px;bottom:8px;width:134px;height:5px;border-radius:3px;background:#000;z-index:9}
+
+.head{position:absolute;left:0;right:0;top:62px;height:100px;padding:8px 20px;box-shadow:0 1px 1px rgba(30,42,58,.10);display:flex;flex-direction:column;gap:8px}
+.r1{height:44px;display:flex;align-items:center;gap:16px}
+.r1 h1{font:600 22px var(--serif)}
+.sp{flex:1}
+.pro{padding:4px 8px;border-radius:12px;background:rgba(255,138,107,.12);color:var(--coral-ink);font:600 12px ui-rounded,-apple-system,sans-serif;white-space:nowrap}
+.gear{width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.gear svg{width:19px;height:19px}
+.r2{height:32px;display:flex;align-items:center;gap:20px}
+.tab{font-size:14px;font-weight:600;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:3px}
+.tab::after{content:"";width:20px;height:2px;border-radius:1px}
+.tab.on{color:var(--ink)}.tab.on::after{background:var(--ink)}
+.prog{width:48px;height:3px;border-radius:2px;background:rgba(137,147,164,.25);overflow:hidden;margin-right:-8px}
+.prog i{display:block;height:3px;background:var(--ink);width:0}
+#count{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+
+.grid{position:absolute;left:4px;right:4px;top:162px;height:582px;padding-top:4px;display:flex;flex-direction:column;gap:8px}
+.wk,.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:2px}
+.wk{font-size:9px;color:var(--muted);text-align:center;line-height:13px}
+#rows{display:flex;flex-direction:column;gap:8px}
+.cell{padding:2px;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0}
+.cell.out{opacity:.5}
+.num{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:14px;font:500 11px/14px var(--mono)}
+.num b{grid-column:2;font-weight:500}
+.cell.today .num b{background:var(--coral);color:#fff;border-radius:7px;padding:0 4px}
+.num em{grid-column:3;justify-self:end;font:500 8px var(--mono);color:var(--muted);font-style:normal;white-space:nowrap}
+.ev{flex:none;height:24px;border-radius:3px;padding:0 1px;display:flex;align-items:center;overflow:hidden}
+.ev span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:400 9px/11px -apple-system,system-ui,"PingFang SC",sans-serif;word-break:break-all}
+.ev small{font:600 8px var(--mono);opacity:.62}
+.ev.done{background:#EDEFF2!important;color:#B4BCC7!important;text-decoration:line-through;text-decoration-color:#C7CDD5}
+
+.fab{position:absolute;left:173px;top:752px;width:56px;height:56px;border-radius:50%;background:#E56B4F;border:1.5px solid var(--coral);display:grid;place-items:center;color:#fff;box-shadow:0 0 34px 10px rgba(255,138,107,.22)}
+.fab svg{width:24px;height:24px}
+
+.sticky{position:absolute;left:80px;top:68px;width:142px;background:var(--note);border-radius:3px;transform:rotate(-1.5deg);box-shadow:0 1px 1px rgba(30,42,58,.12),0 6px 14px rgba(30,42,58,.18);z-index:3;animation:drop .4s cubic-bezier(.3,1.4,.5,1)}
+.sticky[hidden]{display:none}
+.sticky .open{display:block;width:100%;text-align:left;padding:7px 10px 8px 12px}
+.sticky .open span{display:block;font-size:12px;line-height:16px;color:var(--muted)}
+.sticky .open b{display:block;font-size:13.5px;line-height:19px;font-weight:700;white-space:nowrap}
+.sticky .x{position:absolute;right:-18px;top:-18px;width:36px;height:36px;display:grid;place-items:center}
+.sticky .x i{width:20px;height:20px;border-radius:50%;background:var(--card);box-shadow:0 1px 4px rgba(30,42,58,.28);display:grid;place-items:center;color:var(--muted)}
+.sticky .x svg{width:8px;height:8px}
+@keyframes drop{from{opacity:0;transform:translateY(-10px) rotate(-5deg)}}
+
+.toast{position:absolute;left:16px;right:16px;top:110px;z-index:5;display:flex;align-items:center;gap:12px;padding:16px;border-radius:20px;background:#fff;box-shadow:0 8px 16px rgba(30,42,58,.14);font-size:15px;font-weight:500;transition:transform .35s,opacity .25s,visibility .25s}
+.toast.off{opacity:0;visibility:hidden;transform:translateY(-20px)}
+.toast i{width:32px;height:32px;border-radius:50%;background:rgba(123,196,127,.15);color:var(--ok);display:grid;place-items:center;flex:none}
+.toast i svg{width:18px;height:18px}
+.toast span{flex:1}
+.toast button{padding:8px 12px;border-radius:18px;background:rgba(123,196,127,.12);color:#4E9A55;font-size:13px;font-weight:600}
+
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.28);z-index:6;transition:opacity .25s,visibility .25s}
+.scrim.off{opacity:0;visibility:hidden}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:752px;z-index:7;background:var(--bg);border-radius:36px 36px 0 0;display:flex;flex-direction:column;transition:transform .35s cubic-bezier(.3,1,.4,1),visibility .35s}
+.sheet.off{transform:translateY(100%);visibility:hidden}
+.grab{width:36px;height:5px;border-radius:3px;background:#C9CDD3;margin:8px auto 0}
+.sheet header{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 2px 20px}
+.sheet h2{font-size:19px;font-weight:700}
+.sheet header button{width:44px;height:44px;display:grid;place-items:center;color:var(--muted)}
+.sheet header svg{width:14px;height:14px}
+.list{flex:1;overflow-y:auto;padding:0 16px 16px;overscroll-behavior:contain}
+.list h3{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--muted);padding:14px 4px 6px}
+.group{background:var(--card);border-radius:16px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 16px;text-align:left;font-size:15px}
+.row+.row{border-top:1px solid var(--line)}
+.row .box{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--faint);display:grid;place-items:center;color:transparent;flex:none}
+.row[aria-checked=true] .box{background:var(--action);border-color:var(--action);color:#fff}
+.row .box svg{width:12px;height:12px}
+.row span{flex:1;min-width:0}
+.row em{font-style:normal;font-size:12px;color:var(--faint)}
+.row u{width:8px;height:8px;border-radius:50%;flex:none}
+.foot{padding:10px 16px 34px;border-top:1px solid var(--line)}
+.foot button{width:100%;height:52px;border-radius:26px;background:var(--action);color:#fff;font-size:16px;font-weight:700}
+.foot button:disabled{opacity:.35;cursor:default}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <p id="hint" aria-live="polite">点便利贴看清单，或点它右上角的 ×。任务是编的。</p>
+  <button id="next">过一天</button>
+  <button id="reset">重来</button>
+</div>
+
+<div class="fit" id="fit">
+  <div class="phone" id="phone">
+    <div class="status" aria-hidden="true">
+      <time>14:15</time><i class="island"></i>
+      <svg viewBox="0 0 52 13"><path d="M0 9h3v4H0zM5 6h3v7H5zM10 3h3v10h-3zM15 0h3v13h-3z"/><rect x="25" y="1" width="23" height="11" rx="3.5" fill="none" stroke="#999"/><rect x="27" y="3" width="11" height="7" rx="1.5"/><path d="M49.5 4.5q2 2 0 4z" fill="#999"/></svg>
+    </div>
+
+    <div class="head">
+      <div class="r1">
+        <h1 id="month">Dec</h1><i class="sp"></i>
+        <span class="pro">Pro · 2/100</span>
+        <span class="gear" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M10.3 2h3.4l.5 2.8 1.7.7 2.4-1.6 2.4 2.4-1.6 2.4.7 1.7 2.8.5v3.4l-2.8.5-.7 1.7 1.6 2.4-2.4 2.4-2.4-1.6-1.7.7-.5 2.8h-3.4l-.5-2.8-1.7-.7-2.4 1.6-2.4-2.4 1.6-2.4-.7-1.7-2.8-.5v-3.4l2.8-.5.7-1.7-1.6-2.4 2.4-2.4 2.4 1.6 1.7-.7z"/></svg></span>
+      </div>
+      <div class="r2">
+        <span class="tab">Today</span><span class="tab on">Calendar</span><i class="sp"></i>
+        <span class="prog"><i id="fill"></i></span><span id="count"></span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="wk"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div id="rows"></div>
+    </div>
+
+    <div class="fab" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="8.5" y="2" width="7" height="12.5" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+
+    <div class="sticky" id="sticky" hidden>
+      <button class="open" id="open"><span id="n"></span><b>Move to today ›</b></button>
+      <button class="x" id="x" aria-label="今天不再提示"><i><svg viewBox="0 0 8 8"><path d="M1 1l6 6M7 1L1 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></i></button>
+    </div>
+
+    <div class="toast off" id="toast" role="status">
+      <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>
+      <span id="msg"></span><button id="undo">Undo</button>
+    </div>
+
+    <div class="scrim off" id="scrim"></div>
+    <section class="sheet off" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="grab"></div>
+      <header>
+        <h2 id="sheetTitle">Move to today</h2>
+        <button id="close" aria-label="Close"><svg viewBox="0 0 8 8"><path d="M1 1l6 6M7 1L1 7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+      </header>
+      <div class="list" id="list"></div>
+      <div class="foot"><button id="move"></button></div>
+    </section>
+    <i class="home"></i>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const START = new Date(2026, 11, 31);
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const key = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmt = (k, opt) => fromKey(k).toLocaleDateString('en-US', opt);
+/* [底色, 文字色, 圆点色] */
+const CAT = { work:['#DFE6FB','#25368C','#6B8FE8'], life:['#D6F0E4','#0A5B43','#E8A87C'], money:['#FCEBCF','#7A4A05','#E8C86B'],
+  health:['#FADDE6','#8A1F44','#6EC99E'], study:['#E8E3F5','#3A1F7E','#9B7FE8'], social:['#F4DCEF','#7A1A6E','#E87C9B'], other:['#E5E8F0','#47505E','#9BA8B8'] };
+
+/* ---------- 示例数据(编的) ---------- */
+const OPEN = {
+  '2026-11-30':[['整理旧书','life']], '2026-12-01':[['预约牙医','health']],
+  '2026-12-05':[['改简历','work'],['清理收件箱','work']], '2026-12-15':[['续费域名','money']], '2026-12-22':[['洗车','life']],
+  '2026-12-26':[['备份手机照片','other']],
+  '2026-12-28':[['交水电费','money'],['回房东邮件','work'],['取快递','life'],['更新应用截图','work']],
+  '2026-12-30':[['写周报','work'],['买咖啡豆','life'],['修台灯','life'],['订体检','health'],['整理发票','money'],['看两章书','study']]
+};
+const DONE = {
+  '2026-11-30':[['试新菜谱','life']], '2026-12-01':[['拖地','life']], '2026-12-15':[['寄合同','work']], '2026-12-16':[['给花浇水','life']],
+  '2026-12-17':[['对账单','money']], '2026-12-19':[['练听力','study']], '2026-12-24':[['寄明信片','social']], '2026-12-28':[['换床单','life']]
+};
+const TODAY = [['晨会纪要','work','09:00'],['取干洗','life','17:00'],['发下周计划','work'],['约朋友吃饭','social'],['买生日礼物','social'],['下载账单','money'],['回复评论','work'],['洗水杯','life']];
+const LATER = ['学做咖喱','整理衣柜','换手机壳','看纪录片','研究相机','写读书笔记','修自行车','办图书卡','整理书签','换牙刷','拍证件照','清理相册','买收纳盒','试新面馆','学折纸','挑台历','擦窗户'];
+
+const tasks = [];
+const push = (date, [title, cat, time], done) => tasks.push({ id: tasks.length, date, title, cat, time: time || null, done });
+Object.entries(OPEN).forEach(([d, l]) => l.forEach(t => push(d, t, false)));
+Object.entries(DONE).forEach(([d, l]) => l.forEach(t => push(d, t, true)));
+TODAY.forEach(t => push(key(START), t, false));
+LATER.forEach(t => push(null, [t, 'other'], false));   // 稍后:没有日期,跟着「今天」走
+
+let state = { offset: 0, hidden: null, moved: {} };
+const today = () => addDays(START, state.offset);
+const dateOf = t => t.id in state.moved ? state.moved[t.id] : t.date;
+
+/* 过期:有日期、早于今天、没做完。recent = 最近 7 天(同 HomeCalendarState.overdueTodos) */
+function overdue() {
+  const now = key(today()), from = key(addDays(today(), -7));
+  const all = tasks.filter(t => !t.done && dateOf(t) && dateOf(t) < now)
+                   .sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || a.id - b.id);
+  return { recent: all.filter(t => dateOf(t) >= from), older: all.filter(t => dateOf(t) < from) };
+}
+
+/* ---------- 月历行高分配(照搬 allocateRowHeights) ---------- */
+const BAR = 24, GAP = 2, CHROME = 20, ROWGAP = 8, CAP = 15, BUDGET = 534;
+const need = b => b <= 0 ? CHROME : CHROME + b * BAR + (b - 1) * GAP;
+const inc = c => c === 0 ? BAR : BAR + GAP;
+function allocate(demand) {
+  const n = demand.length, avail = BUDGET - ROWGAP * (n - 1), all = [...Array(n).keys()];
+  const openD = demand.map(w => Math.min(CAP, Math.max(0, ...w.map(d => d.open))));
+  const totalD = demand.map(w => Math.min(CAP, Math.max(0, ...w.map(d => d.total))));
+  const est = Math.max(0, Math.floor((avail / n - CHROME + GAP) / (BAR + GAP)));
+  const init = openD.map(v => Math.min(est, v));
+  const shown = Array(n).fill(0);
+  let used = need(0) * n;
+  all.forEach(i => { if (init[i] > 0 && used + inc(0) <= avail) { shown[i] = 1; used += inc(0); } });
+  for (;;) {
+    let best = -1, bs = Infinity, bh = -1;
+    for (const j of all) {
+      if (shown[j] >= init[j] || used + inc(shown[j]) > avail) continue;
+      const hidden = demand[j].reduce((s, d) => s + Math.max(0, d.open - shown[j]), 0);
+      if (shown[j] < bs || (shown[j] === bs && hidden > bh)) { bs = shown[j]; bh = hidden; best = j; }
+    }
+    if (best < 0) break;
+    used += inc(shown[best]); shown[best]++;
+  }
+  const rows = shown.map(need);
+  let slack = avail - rows.reduce((a, b) => a + b, 0);
+  const fill = want => {
+    while (slack > 0) {
+      let best = -1, bh = 0, bs = Infinity;
+      for (const j of all) {
+        const hidden = want[j] - shown[j];
+        if (hidden <= 0) continue;
+        if (hidden > bh || (hidden === bh && shown[j] < bs)) { bh = hidden; bs = shown[j]; best = j; }
+      }
+      if (best < 0) return true;
+      const c = inc(shown[best]);
+      if (slack < c) return false;
+      shown[best]++; rows[best] = need(shown[best]); slack -= c;
+    }
+    return false;
+  };
+  if (fill(openD)) fill(totalD);
+  if (slack > 0) {
+    const a = all.filter(i => openD[i] > shown[i]), b = all.filter(i => totalD[i] > shown[i]);
+    const to = a.length ? a : b.length ? b : all;
+    const per = Math.floor(slack / to.length);
+    to.forEach(i => rows[i] += per);
+    for (let k = 0, rem = Math.round(slack - per * to.length); k < rem; k++) rows[to[k % to.length]]++;
+  }
+  all.forEach(i => { if (totalD[i] > shown[i]) shown[i] = Math.min(Math.max(0, Math.floor((rows[i] - CHROME + GAP) / (BAR + GAP))), totalD[i]); });
+  return { rows, shown };
+}
+
+/* ---------- 画页面 ---------- */
+function onDay(day) {
+  const k = key(day), isToday = k === key(today());
+  return tasks.filter(t => dateOf(t) === k || (isToday && dateOf(t) === null)).sort((a, b) =>
+    a.done - b.done || !!b.time - !!a.time || (a.time && b.time ? a.time.localeCompare(b.time) : 0) ||
+    (dateOf(a) === null) - (dateOf(b) === null) || a.id - b.id);
+}
+function render() {
+  const now = today(), month = now.getMonth(), first = new Date(now.getFullYear(), month, 1);
+  const weeks = [];
+  for (let d = addDays(first, -((first.getDay() + 6) % 7)); ; d = addDays(d, 7)) {
+    const w = [...Array(7)].map((_, i) => addDays(d, i));
+    if (!w.some(x => x.getMonth() === month)) break;
+    weeks.push(w.map(day => ({ day, list: onDay(day) })));
+  }
+  const { rows, shown } = allocate(weeks.map(w => w.map(c => ({ open: c.list.filter(t => !t.done).length, total: c.list.length }))));
+  $('rows').innerHTML = weeks.map((w, i) => `<div class="week" style="height:${rows[i]}px">` + w.map(({ day, list }) => {
+    const visible = list.slice(0, shown[i]);
+    const more = list.filter(t => !t.done).length - visible.filter(t => !t.done).length;
+    const cls = (day.getMonth() === month ? '' : ' out') + (key(day) === key(now) ? ' today' : '');
+    return `<div class="cell${cls}"><div class="num"><b>${day.getDate()}</b>${more > 0 ? `<em>+${more}</em>` : ''}</div>` +
+      visible.map(t => `<div class="ev${t.done ? ' done' : ''}" style="background:${CAT[t.cat][0]};color:${CAT[t.cat][1]}"><span>${t.time ? `<small>${t.time} </small>` : ''}${t.title}</span></div>`).join('') + '</div>';
+  }).join('') + '</div>').join('');
+
+  $('month').textContent = now.toLocaleDateString('en-US', { month: 'short' });
+  const list = onDay(now), done = list.filter(t => t.done).length;
+  $('count').textContent = `${done} / ${list.length}`;
+  $('fill').style.width = list.length ? `${done / list.length * 100}%` : '0';
+
+  const count = overdue().recent.length, show = count > 0 && state.hidden !== key(now);
+  $('n').textContent = `${count} unfinished`;
+  $('sticky').hidden = !show;
+}
+
+/* ---------- 清单 ---------- */
+let picked = new Set();
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const row = (t, withDate) => `<button class="row" role="checkbox" aria-checked="${picked.has(t.id)}" data-id="${t.id}"><i class="box">${CHECK}</i><span>${t.title}</span>${withDate ? `<em>${fmt(dateOf(t), { month: 'short', day: 'numeric' })}</em>` : ''}<u style="background:${CAT[t.cat][2]}"></u></button>`;
+function label() {
+  $('move').textContent = picked.size ? `Move ${picked.size} to today` : 'Select tasks to move';
+  $('move').disabled = !picked.size;
+}
+function openSheet() {
+  const { recent, older } = overdue();
+  picked = new Set(recent.map(t => t.id));
+  const days = [...new Set(recent.map(dateOf))];
+  $('list').innerHTML = days.map(d => {
+    const items = recent.filter(t => dateOf(t) === d);
+    return `<h3><span>${fmt(d, { weekday: 'short', month: 'short', day: 'numeric' })}</span><span>${items.length}</span></h3><div class="group">${items.map(t => row(t)).join('')}</div>`;
+  }).join('') + (older.length ? `<h3><span>Older than 7 days</span><span>${older.length}</span></h3><div class="group">${older.map(t => row(t, true)).join('')}</div>` : '');
+  $('list').scrollTop = 0;
+  label();
+  $('sheet').classList.remove('off'); $('scrim').classList.remove('off');
+  follow(document.documentElement.scrollHeight);
+  hideToast();
+}
+// 手机上页面比屏幕高:开清单时滚到底(露出底部按钮),关掉再滚回顶部(露出 toast)
+const follow = top => { if (innerWidth < 500) scrollTo({ top, behavior: 'smooth' }); };
+function closeSheet() { $('sheet').classList.add('off'); $('scrim').classList.add('off'); follow(0); }
+
+let timer, undoAction;
+function hideToast() { clearTimeout(timer); $('toast').classList.add('off'); }
+function showToast(message, undo) {
+  $('msg').textContent = message; undoAction = undo;
+  $('toast').classList.remove('off');
+  clearTimeout(timer); timer = setTimeout(hideToast, 4000);
+}
+
+$('open').onclick = openSheet;
+$('close').onclick = closeSheet;
+$('scrim').onclick = closeSheet;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+$('list').onclick = e => {
+  const b = e.target.closest('.row'); if (!b) return;
+  const id = Number(b.dataset.id);
+  picked.has(id) ? picked.delete(id) : picked.add(id);
+  b.setAttribute('aria-checked', picked.has(id)); label();
+};
+$('move').onclick = () => {
+  const before = { moved: { ...state.moved }, hidden: state.hidden }, count = picked.size, now = key(today());
+  picked.forEach(id => state.moved[id] = now);
+  state.hidden = now;
+  closeSheet(); render();
+  $('hint').textContent = `移过来 ${count} 件，便利贴今天收起。点“过一天”看没做完的会怎样。`;
+  showToast(`Moved ${count} to today`, () => {
+    Object.assign(state, before); render(); hideToast();
+    $('hint').textContent = '已撤销。';
+  });
+};
+$('undo').onclick = () => undoAction && undoAction();
+$('x').onclick = () => {
+  state.hidden = key(today()); render();
+  $('hint').textContent = '今天不再出现。点“过一天”看它回来。';
+};
+$('next').onclick = () => {
+  state.offset++; closeSheet(); hideToast(); render();
+  const d = today(), count = overdue().recent.length;
+  $('hint').textContent = `现在是 ${d.getMonth() + 1} 月 ${d.getDate()} 日。` + (count ? `最近 7 天还有 ${count} 件没做完，便利贴又出现了。` : '最近 7 天没有欠的，便利贴不出现。');
+};
+$('reset').onclick = () => {
+  state = { offset: 0, hidden: null, moved: {} };
+  closeSheet(); hideToast(); render();
+  $('hint').textContent = '点便利贴看清单，或点它右上角的 ×。任务是编的。';
+};
+
+/* ---------- 缩放到屏幕里 ---------- */
+function fit() {
+  const w = document.body.clientWidth - 32, h = innerHeight - $('fit').offsetTop - 8;
+  // 手机上按宽度缩放、允许上下滑一点,字不至于太小;大屏再按高度塞进一屏
+  const k = innerWidth < 500 ? Math.min(1, w / 422) : Math.max(.5, Math.min(1, w / 422, h / 894));
+  $('phone').style.transform = `scale(${k})`;
+  $('fit').style.width = `${422 * k}px`;
+  $('fit').style.height = `${894 * k}px`;
+}
+addEventListener('resize', fit);
+
+const boot = data => { if (data && data.state) state = data.state; render(); fit(); };
+window.claude?.hot?.snapshot(() => ({ state }));
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
