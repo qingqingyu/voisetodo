@@ -1029,6 +1029,64 @@ final class HomeCalendarStateGroupingTests: XCTestCase {
         XCTAssertEqual(overdue(todos), ["三天前", "昨天上午", "昨天下午"])
     }
 
+    // MARK: - 日历页便利贴(docs/overdue-sticky-note-task.md)
+
+    private func groups(_ todos: [TodoItemData]) -> HomeCalendarState.OverdueGroups {
+        HomeCalendarState.overdueGroups(from: todos, today: today, calendar: calendar)
+    }
+
+    /// 7 天前算最近,8 天前算更早;今天的不算。两组都是最早的在前。
+    func testOverdueGroups_splitAtSevenDays() {
+        let result = groups([
+            makeTodo(title: "8天前", dueDate: daysAgo(8, hour: 23), hasDueTime: true),
+            makeTodo(title: "7天前", dueDate: daysAgo(7)),
+            makeTodo(title: "26天前", dueDate: daysAgo(26)),
+            makeTodo(title: "昨天", dueDate: daysAgo(1)),
+            makeTodo(title: "今天", dueDate: daysAgo(0)),
+        ])
+        XCTAssertEqual(result.recent.map(\.title), ["7天前", "昨天"])
+        XCTAssertEqual(result.older.map(\.title), ["26天前", "8天前"])
+    }
+
+    /// 更早的一组和最近 7 天同一套口径:已完成、已放弃、没识别、重复、还在进行的跨天事件都不算。
+    func testOverdueGroups_olderUsesSameExclusions() {
+        var abandoned = makeTodo(title: "放弃", dueDate: daysAgo(20))
+        abandoned.abandonedAt = daysAgo(1)
+        var recurring = makeTodo(title: "每天喝水", dueDate: daysAgo(20))
+        recurring.recurrenceRule = RecurrenceRule(frequency: .daily)
+        var ongoing = makeTodo(title: "还在进行", dueDate: daysAgo(20))
+        ongoing.eventEndDate = today
+        var ended = makeTodo(title: "已结束", dueDate: daysAgo(20))
+        ended.eventEndDate = daysAgo(1)
+        let result = groups([
+            makeTodo(title: "完成", dueDate: daysAgo(20), isCompleted: true, completedAt: daysAgo(1)),
+            makeTodo(title: "没识别", dueDate: daysAgo(20), extractionOutcome: .unparsed),
+            abandoned, recurring, ongoing, ended,
+        ])
+        XCTAssertEqual(result.recent, [])
+        XCTAssertEqual(result.older.map(\.title), ["已结束"])
+    }
+
+    /// 清单按天分组:新的日子在上,同一天里保持原来的先后。
+    func testOverdueDaySections_newestDayFirst() {
+        let recent = groups([
+            makeTodo(title: "昨天下午", dueDate: daysAgo(1, hour: 15), hasDueTime: true),
+            makeTodo(title: "三天前", dueDate: daysAgo(3)),
+            makeTodo(title: "昨天上午", dueDate: daysAgo(1, hour: 9), hasDueTime: true),
+        ]).recent
+        let sections = HomeCalendarState.overdueDaySections(recent, calendar: calendar)
+        XCTAssertEqual(sections.map(\.day), [daysAgo(1), daysAgo(3)])
+        XCTAssertEqual(sections.map { $0.todos.map(\.title) }, [["昨天上午", "昨天下午"], ["三天前"]])
+    }
+
+    /// 收起只管当天,第二天自动再出现。
+    func testOverdueNote_hiddenOnlyForThatDay() {
+        let hiddenDay = TodoOccurrenceData.dayKey(for: today, calendar: calendar)
+        XCTAssertTrue(HomeCalendarState.isOverdueNoteHidden(hiddenDay: hiddenDay, today: today, calendar: calendar))
+        XCTAssertFalse(HomeCalendarState.isOverdueNoteHidden(hiddenDay: hiddenDay, today: daysAgo(-1), calendar: calendar))
+        XCTAssertFalse(HomeCalendarState.isOverdueNoteHidden(hiddenDay: "", today: today, calendar: calendar))
+    }
+
     private func makeTodo(
         title: String,
         timeBucket: TimeBucket? = nil,

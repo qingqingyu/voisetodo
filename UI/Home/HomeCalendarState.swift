@@ -210,6 +210,43 @@ struct HomeCalendarState {
     /// 今日页「之前还有 N 件没做完」汇总的回溯天数(2026-12 用户拍板:最近 7 天)。
     static let overdueLookbackDays = 7
 
+    /// 过期任务分两组:最近 `overdueLookbackDays` 天的,和更早的。两组同一套口径(见 `overdueTodos`),只差日期。
+    struct OverdueGroups: Equatable {
+        var recent: [TodoItemData] = []
+        var older: [TodoItemData] = []
+    }
+
+    static func overdueGroups(
+        from todos: [TodoItemData],
+        today: Date,
+        lookbackDays: Int = overdueLookbackDays,
+        calendar: Calendar
+    ) -> OverdueGroups {
+        let todayStart = calendar.startOfDay(for: today)
+        guard let firstDay = calendar.date(byAdding: .day, value: -lookbackDays, to: todayStart) else {
+            return OverdueGroups()
+        }
+        let windowStart = calendar.startOfDay(for: firstDay)
+        // 直接和日界比大小,不逐条算 startOfDay:头部每次重绘都会走到这里。
+        let overdue = todos
+            .filter { todo in
+                guard !todo.isCompleted, todo.abandonedAt == nil, todo.recurrenceRule == nil,
+                      todo.extractionOutcome == .parsed,
+                      let due = todo.dueDate, due < todayStart else { return false }
+                if let end = todo.eventEndDate, end >= todayStart { return false }
+                return true
+            }
+            .sorted { lhs, rhs in
+                let l = lhs.dueDate ?? .distantPast
+                let r = rhs.dueDate ?? .distantPast
+                if l != r { return l < r }
+                if lhs.sortOrder != rhs.sortOrder { return lhs.sortOrder < rhs.sortOrder }
+                return lhs.id.uuidString < rhs.id.uuidString
+            }
+        let split = overdue.firstIndex { ($0.dueDate ?? .distantPast) >= windowStart } ?? overdue.endIndex
+        return OverdueGroups(recent: Array(overdue[split...]), older: Array(overdue[..<split]))
+    }
+
     /// 今日页过期汇总(2026-12 用户拍板):最近 `lookbackDays` 天里到期、还没做完的任务。
     ///
     /// 口径:
@@ -227,24 +264,25 @@ struct HomeCalendarState {
         lookbackDays: Int = overdueLookbackDays,
         calendar: Calendar
     ) -> [TodoItemData] {
-        let todayStart = calendar.startOfDay(for: today)
-        guard let windowStart = calendar.date(byAdding: .day, value: -lookbackDays, to: todayStart) else { return [] }
-        return todos
-            .filter { todo in
-                guard !todo.isCompleted, todo.abandonedAt == nil, todo.recurrenceRule == nil else { return false }
-                guard todo.extractionOutcome == .parsed, let due = todo.dueDate else { return false }
-                let dueDay = calendar.startOfDay(for: due)
-                guard dueDay >= windowStart, dueDay < todayStart else { return false }
-                if let end = todo.eventEndDate, calendar.startOfDay(for: end) >= todayStart { return false }
-                return true
-            }
-            .sorted { lhs, rhs in
-                let l = lhs.dueDate ?? .distantPast
-                let r = rhs.dueDate ?? .distantPast
-                if l != r { return l < r }
-                if lhs.sortOrder != rhs.sortOrder { return lhs.sortOrder < rhs.sortOrder }
-                return lhs.id.uuidString < rhs.id.uuidString
-            }
+        overdueGroups(from: todos, today: today, lookbackDays: lookbackDays, calendar: calendar).recent
+    }
+
+    /// 清单按天分组:新的日子在上;同一天里保持传入的先后。
+    struct OverdueDaySection: Identifiable {
+        let day: Date
+        let todos: [TodoItemData]
+        var id: Date { day }
+    }
+
+    static func overdueDaySections(_ todos: [TodoItemData], calendar: Calendar) -> [OverdueDaySection] {
+        Dictionary(grouping: todos) { calendar.startOfDay(for: $0.dueDate ?? .distantPast) }
+            .map { OverdueDaySection(day: $0.key, todos: $0.value) }
+            .sorted { $0.day > $1.day }
+    }
+
+    /// 便利贴今天是不是已经收起。`hiddenDay` 是点过 × 或移动过的那一天("2026-12-31"),空串 = 没有。
+    static func isOverdueNoteHidden(hiddenDay: String, today: Date, calendar: Calendar) -> Bool {
+        hiddenDay == TodoOccurrenceData.dayKey(for: today, calendar: calendar)
     }
 
     /// 进度条口径的「稍后 / 待定日期」侧统计:这两组未完成条目计入顶部进度条的
