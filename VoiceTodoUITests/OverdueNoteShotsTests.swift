@@ -38,8 +38,10 @@ final class OverdueNoteShotsTests: XCTestCase {
         appHelper = AppLaunchHelper()
     }
 
+    /// 门禁在 setUp 里 `throw XCTSkip` 时 `appHelper` 还是 nil,而 tearDown 照样会跑——
+    /// 这里不强解包,否则不带 `OVERDUE_NOTE_SHOTS=1` 的全量 UI 跑会被本套件打崩(实测,每条用例崩一次)。
     override func tearDown() {
-        app.terminate()
+        appHelper?.app.terminate()
         appHelper = nil
         super.tearDown()
     }
@@ -68,29 +70,25 @@ final class OverdueNoteShotsTests: XCTestCase {
     private struct Lang {
         let tag: String
         let appleLocale: String
-        let localeIdentifier: String
         let titles: [String]      // 无撇号;前 11 条进「最近 7 天」,再 6 条进「更早」,最后 3 条在今天
-        let todayTab: String      // tab.today
-        let calendarTab: String   // tab.calendar
-        let settings: String      // settings.title
         let firstWeekday: String  // home.week.mon
         let submitLabel: String   // 「把 11 件移到今天」,按语言写死
         let undo: String          // common.undo
     }
 
     private let zh = Lang(
-        tag: "zh-Hans", appleLocale: "zh_CN", localeIdentifier: "zh-Hans",
+        tag: "zh-Hans", appleLocale: "zh_CN",
         titles: [
             "写周报", "买咖啡豆", "修台灯", "订体检", "整理发票", "看两章书",
             "交水电费", "回房东邮件", "取快递", "更新应用截图", "备份手机照片",
             "洗车", "续费域名", "改简历", "清理收件箱", "预约牙医", "整理旧书",
             "晨会纪要", "取干洗", "发下周计划",
         ],
-        todayTab: "今日", calendarTab: "日历", settings: "设置", firstWeekday: "一",
+        firstWeekday: "一",
         submitLabel: "把 11 件移到今天", undo: "撤销"
     )
     private let en = Lang(
-        tag: "en", appleLocale: "en_US", localeIdentifier: "en-US",
+        tag: "en", appleLocale: "en_US",
         titles: [
             "Write weekly report", "Buy coffee beans", "Fix desk lamp", "Book health check",
             "Sort receipts", "Read two chapters", "Pay utility bills", "Reply to landlord",
@@ -98,11 +96,11 @@ final class OverdueNoteShotsTests: XCTestCase {
             "Wash the car", "Renew domain", "Update resume", "Clear inbox", "Book dentist",
             "Organize old books", "Morning meeting notes", "Pick up dry cleaning", "Plan next week",
         ],
-        todayTab: "Today", calendarTab: "Calendar", settings: "Settings", firstWeekday: "Mon",
+        firstWeekday: "Mon",
         submitLabel: "Move 11 to today", undo: "Undo"
     )
     private let ja = Lang(
-        tag: "ja", appleLocale: "ja_JP", localeIdentifier: "ja-JP",
+        tag: "ja", appleLocale: "ja_JP",
         titles: [
             "週報を書く", "コーヒー豆を買う", "デスクランプを直す", "健康診断を予約する",
             "領収書を整理する", "二章読む", "水道光熱費を払う", "大家さんに返信する",
@@ -110,7 +108,7 @@ final class OverdueNoteShotsTests: XCTestCase {
             "車を洗う", "ドメインを更新する", "履歴書を直す", "受信箱を整理する", "歯医者を予約する",
             "古い本を整理する", "朝会の議事録", "クリーニングを受け取る", "来週の計画を立てる",
         ],
-        todayTab: "今日", calendarTab: "カレンダー", settings: "設定", firstWeekday: "月",
+        firstWeekday: "月",
         submitLabel: "11 件を今日に移動", undo: "元に戻す"
     )
 
@@ -201,10 +199,13 @@ final class OverdueNoteShotsTests: XCTestCase {
         return byID.exists ? byID : app.buttons.matching(NSPredicate(format: "label IN %@", ["设置", "Settings", "設定"])).firstMatch
     }
 
-    /// 月视图大标题:zh/ja "12月",en "Dec";跨年时带年份。
+    /// 月视图大标题:zh/ja "12月",en "Dec";看的月份不在今年时带年份("2026年12月" / "Dec 2026")。
+    /// 英文分支必须枚举月份名:泛写成 `^[A-Z][a-z]{2}$` 会同时命中星期行的 "Mon"…"Sun",
+    /// `firstMatch` 只是靠 a11y 树顺序才碰巧拿到月份。
     private var monthTitle: XCUIElement {
         app.staticTexts.matching(
-            NSPredicate(format: "label MATCHES %@", "^([0-9]{4}年)?[0-9]{1,2}月$|^[A-Z][a-z]{2}( [0-9]{4})?$")
+            NSPredicate(format: "label MATCHES %@",
+                        "^([0-9]{4}年)?[0-9]{1,2}月$|^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)( [0-9]{4})?$")
         ).firstMatch
     }
 
@@ -229,7 +230,7 @@ final class OverdueNoteShotsTests: XCTestCase {
         settingsButton.waitForExistence(timeout: timeout)
     }
 
-    /// 切到日历 tab 并等月视图就绪,再留 0.8s 给入场动画 / 便利贴落下动画收尾。
+    /// 切到日历 tab 并等月视图就绪,再留 1.2s 给入场动画 / 便利贴落下动画收尾。
     private func openCalendarTab(_ lang: Lang) {
         XCTAssertTrue(calendarTabButton.waitForExistence(timeout: 5), "[\(lang.tag)] 日历 tab 应存在")
         calendarTabButton.tap()
@@ -239,27 +240,25 @@ final class OverdueNoteShotsTests: XCTestCase {
 
     // MARK: - 测量与截屏
 
+    /// 一个锚点的 frame:[minX, minY, width, height];元素不存在时为 null。
+    private func frameLine(_ key: String, _ el: XCUIElement?) -> String {
+        guard let el, el.exists else { return "\"\(key)\":null" }
+        let f = el.frame
+        return String(format: "\"%@\":[%.1f,%.1f,%.1f,%.1f]", key, f.minX, f.minY, f.width, f.height)
+    }
+
     /// 打印实测值 + 挂永久附件。frame 全部取自 a11y 树(pt)。
     private func measureAndCapture(_ name: String, lang: Lang) {
         var lines: [String] = []
 
-        func frame(_ key: String, _ el: XCUIElement?) {
-            guard let el, el.exists else {
-                lines.append("\"\(key)\":null")
-                return
-            }
-            let f = el.frame
-            lines.append(String(format: "\"%@\":[%.1f,%.1f,%.1f,%.1f]", key, f.minX, f.minY, f.width, f.height))
-        }
-
-        frame("settings", settingsButton)
-        frame("monthTitle", monthTitle.exists ? monthTitle : nil)
-        frame("note", note.exists ? note : nil)
-        frame("noteDismiss", noteDismiss.exists ? noteDismiss : nil)
-        frame("todayTab", todayTabButton.exists ? todayTabButton : nil)
-        frame("calendarTab", calendarTabButton.exists ? calendarTabButton : nil)
+        lines.append(frameLine("settings", settingsButton))
+        lines.append(frameLine("monthTitle", monthTitle.exists ? monthTitle : nil))
+        lines.append(frameLine("note", note.exists ? note : nil))
+        lines.append(frameLine("noteDismiss", noteDismiss.exists ? noteDismiss : nil))
+        lines.append(frameLine("todayTab", todayTabButton.exists ? todayTabButton : nil))
+        lines.append(frameLine("calendarTab", calendarTabButton.exists ? calendarTabButton : nil))
         // 星期行首列标签:头部底边 = 它的顶 − 4(网格顶部内边距 xxs)。
-        frame("weekday", firstWeekdayLabel(lang))
+        lines.append(frameLine("weekday", firstWeekdayLabel(lang)))
         if let weekday = firstWeekdayLabel(lang), let settings = settingsButton.exists ? settingsButton : nil {
             let headerTop = settings.frame.minY - 8
             let headerBottom = weekday.frame.minY - 4
@@ -297,18 +296,13 @@ final class OverdueNoteShotsTests: XCTestCase {
         add(attachment)
     }
 
-    /// 对照用:头部 / 标题行各锚点 frame 的 JSON(不截图也不依赖便利贴)。
-    private func measureHeaderAnchors(_ name: String, lang: Lang) {
+    /// 对照用:头部 / 标题行各锚点 frame 的 JSON(不截图也不依赖便利贴)。锚点全按 identifier / 三语 label 找,与语言无关。
+    private func measureHeaderAnchors(_ name: String) {
         var lines: [String] = []
-        func frame(_ key: String, _ el: XCUIElement?) {
-            guard let el, el.exists else { lines.append("\"\(key)\":null"); return }
-            let f = el.frame
-            lines.append(String(format: "\"%@\":[%.1f,%.1f,%.1f,%.1f]", key, f.minX, f.minY, f.width, f.height))
-        }
-        frame("settings", settingsButton)
-        frame("todayTab", todayTabButton)
-        frame("calendarTab", calendarTabButton)
-        frame("monthTitle", monthTitle.exists ? monthTitle : nil)
+        lines.append(frameLine("settings", settingsButton))
+        lines.append(frameLine("todayTab", todayTabButton))
+        lines.append(frameLine("calendarTab", calendarTabButton))
+        lines.append(frameLine("monthTitle", monthTitle.exists ? monthTitle : nil))
         print("MEASURE_SHOT \(name) {\(lines.joined(separator: ","))}")
     }
 
@@ -392,7 +386,7 @@ final class OverdueNoteShotsTests: XCTestCase {
         try launch(zh, seed: standardSeed(zh))
         XCTAssertTrue(waitForHome(), "首页应出现")
         Thread.sleep(forTimeInterval: 0.8)
-        measureHeaderAnchors("today-\(phase())-zh", lang: zh)
+        measureHeaderAnchors("today-\(phase())-zh")
         attachScreenshot("today-\(phase())-zh")
     }
 
@@ -406,7 +400,7 @@ final class OverdueNoteShotsTests: XCTestCase {
         if !isBeforePhase {
             XCTAssertFalse(note.exists, "没有过期任务不该有便利贴")
         }
-        measureHeaderAnchors("calendar-\(phase())-zh", lang: zh)
+        measureHeaderAnchors("calendar-\(phase())-zh")
         attachScreenshot("calendar-\(phase())-zh")
     }
 

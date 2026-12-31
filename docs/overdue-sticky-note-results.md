@@ -16,7 +16,9 @@
 | `bc96cf25` | 提交 0:`xcodegen generate` 重新生成 `project.pbxproj`,登记 13 个未进工程的源文件。**没有任何 Swift 源码改动**——基线本身零编译错误、零测试失败 |
 | `1bc31146` | 提交 1:`HomeCalendarState` 新增 `OverdueGroups` / `overdueGroups` / `OverdueDaySection` / `overdueDaySections` / `isOverdueNoteHidden`,`overdueTodos` 改为 `.recent` 薄封装;4 条单测 |
 | `ce20e970` | 提交 2:`OverdueNoteView`、`OverduePickSheet`、`HomeView` 接线(状态 / 出现条件 / 槽位 / 标题行 / `.sheet` / 移动与撤销 / 长按提示让路)、`WarmTheme.stickyNote`、`--reset-user-data` 清标记、7 条三语文案、注释 |
-| 本轮提交 | 提交 3:`OverdueNoteUITests`(§5.2 三用例)、`OverdueNoteShotsTests`(§6 截图套件)、`launchWithPresetTodos(resetUserData:)`、15 张截图、本文 |
+| `4c2b9ad6` | 提交 3:`OverdueNoteUITests`(§5.2 三用例)、`OverdueNoteShotsTests`(§6 截图套件)、`launchWithPresetTodos(resetUserData:)`、15 张截图、本文 |
+| `aae6e8b8` | 提交 1 的双 review 收敛修复:只改 `HomeCalendarState.swift` 的 `///` 注释(+7 / −1)——`overdueGroups` / `OverdueDaySection` / `overdueDaySections` 补口径说明。零签名、零语义变化 |
+| `9aebef5d` | 提交 2 的双 review 收敛修复:`OverduePickSheet` 标题行「移到今天」补 `layoutPriority(1)` + `lineLimit(1)` + `minimumScaleFactor(0.7)`,分节标题补 `lineLimit(1)` + `minimumScaleFactor(0.7)` 并在 `.isHeader` 前 `accessibilityElement(children: .combine)`(VoiceOver 读成「12月30日周三, 6」而不是两个标题);`OverdueNoteView` / `HomeView` 只改注释,对齐 AX3 实测。默认字号下无视觉变化(按该提交说明);§6 的截图拍在这两笔之前(12-31),没有重拍 |
 
 ## 2. 提交 0 为了让基线通过改了什么
 

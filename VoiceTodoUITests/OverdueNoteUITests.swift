@@ -16,7 +16,8 @@ final class OverdueNoteUITests: XCTestCase {
     }
 
     override func tearDown() {
-        app.terminate()
+        // tearDown 在 setUp 抛错后也会跑,此时 appHelper 可能还是 nil,不强解包。
+        appHelper?.app.terminate()
         appHelper = nil
         super.tearDown()
     }
@@ -50,11 +51,19 @@ final class OverdueNoteUITests: XCTestCase {
         UITestTodoPayload(title: title, dueDate: date, category: category)
     }
 
+    /// 月视图大标题:zh-Hans 下是「1月」;看的月份不在今年时带年份(「2026年12月」)。
+    private var monthTitle: XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^([0-9]{4}年)?[0-9]{1,2}月$")).firstMatch
+    }
+
     // MARK: - 操作
 
+    /// 切到日历 tab 并等月视图就绪。后面要断言「没有便利贴」的用例也走这里:
+    /// 先确认真的切到了日历页,tab 没切过去时负向断言不会空过。
     private func openCalendarTab() {
         XCTAssertTrue(calendarTab.waitForExistence(timeout: 5), "日历 tab 应该出现")
         calendarTab.tap()
+        XCTAssertTrue(monthTitle.waitForExistence(timeout: 5), "月视图大标题应该出现")
     }
 
     /// 轮询到便利贴消失为止。
@@ -104,11 +113,15 @@ final class OverdueNoteUITests: XCTestCase {
         note.tap()
         XCTAssertTrue(close.waitForExistence(timeout: 5), "点便利贴应该弹出清单")
         XCTAssertEqual(submit.label, "把 2 件移到今天", "最近 7 天的 2 件默认勾上,更早的不勾")
-        // 更早那组每行右边写日期(App 跟 zh-Hans 启动,这里按同一 locale 算期望文案)。
-        let expectedDate = olderDate.formatted(
-            Date.FormatStyle(locale: Locale(identifier: "zh-Hans"), timeZone: .current)
-                .month(.abbreviated).day()
-        )
+        // 更早那组每行右边写日期。App 跟 zh-Hans 启动,这里按同一 locale、**同一条年份规则**算期望文案:
+        // 不是今年的带年份(OverduePickSheet.olderDateText)。20 天前在每年 1 月 1–20 日落在去年,
+        // 不套这条规则测试就会找「12月12日」而 App 画的是「2026年12月12日」。
+        var olderDateStyle = Date.FormatStyle(locale: Locale(identifier: "zh-Hans"), timeZone: .current)
+            .month(.abbreviated).day()
+        if !Calendar.current.isDate(olderDate, equalTo: Date(), toGranularity: .year) {
+            olderDateStyle = olderDateStyle.year()
+        }
+        let expectedDate = olderDate.formatted(olderDateStyle)
         XCTAssertTrue(app.staticTexts[expectedDate].waitForExistence(timeout: 2), "更早那组的行应该带日期「\(expectedDate)」")
         attachScreenshot("ui-move-2-sheet")
 
@@ -138,8 +151,12 @@ final class OverdueNoteUITests: XCTestCase {
         dismiss.tap()
         XCTAssertTrue(waitNoteGone(), "点 × 后便利贴收起")
 
+        // 切页这一步两头都要确认真的切了(今日页头部是「周四 / 1月1日」,没有「N月」标题):
+        // 没切走的话,下面的「切回来」只是对着原地不动的日历页断言,场景等于没跑。
         todayTab.tap()
+        XCTAssertTrue(monthTitle.waitForNonExistence(timeout: 5), "切到今日页后月视图大标题应该消失")
         calendarTab.tap()
+        XCTAssertTrue(monthTitle.waitForExistence(timeout: 5), "切回日历页后月视图大标题应该出现")
         assertNoteStaysAbsent("切到今日页再切回来")
 
         // 重启:收起标记在 UserDefaults 里,不能带 --reset-user-data;预置任务只在内存里,要重新种。
