@@ -1941,8 +1941,11 @@ struct HomeView<Store: HomeTodoStore>: View {
         return groups.recent.isEmpty ? nil : groups
     }
 
-    /// 便利贴在标题行里的位置。布局上只占 44pt 高,头部总高仍是 100pt;
+    /// 便利贴在标题行里的位置。布局上只占 44pt 高,默认字号下头部总高仍是 100pt;
     /// 便利贴本身约 50pt,上下各多画 3pt。
+    /// AX 档位下贴纸随 Dynamic Type 放大(AX3 实测 ~95pt 高),上下各溢出槽位 ~25pt、× 点击区
+    /// 大半落进状态栏(头部本身也随 Dynamic Type 变高,与便利贴无关)。是否给贴纸设字号上限
+    /// 待拍板(docs/overdue-sticky-note-results.md §7 第 6 条),这里先不动。
     private func overdueNoteSlot(_ groups: HomeCalendarState.OverdueGroups) -> some View {
         ViewThatFits(in: .horizontal) {
             OverdueNoteView(

@@ -81,6 +81,11 @@ struct OverduePickSheet: View {
             Text(String(localized: "card.menu.move_to_today"))
                 .font(WarmFont.headline(19).weight(.bold))
                 .foregroundColor(WarmTheme.textPrimary)
+                // 标题是主要文本:先拿够宽度(规则 3);放不下先缩字不换行(规则 1)——
+                // 320pt 宽 + AX 档位下英文 "Move to today" 会超出 × 左侧的可用宽。
+                .layoutPriority(1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Spacer()
             Button {
                 dismiss()
@@ -113,9 +118,15 @@ struct OverduePickSheet: View {
         }
         .font(WarmFont.headline(13))
         .foregroundColor(WarmTheme.textSecondary)
+        // 日期随 locale 变长(en "Wed, Dec 30"),大字号下放不下先缩字不换行(规则 1)。
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
         .padding(.top, 14)
         .padding(.bottom, 6)
         .padding(.horizontal, WarmSpacing.xxs)
+        // 日期和件数合成一个标题元素读出来(「12月30日周三, 6」)。不合并的话 .isHeader 会下发给
+        // 两个 Text,转子里多出一个裸件数标题。
+        .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 

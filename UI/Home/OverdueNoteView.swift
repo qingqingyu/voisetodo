@@ -1,7 +1,10 @@
 import SwiftUI
 
 /// 日历页标题右边的便利贴:「N 件没做完 / 移到今天 ›」。点它打开清单,点右上角 × 今天收起。
-/// 字号固定、不换行,整张的宽度就是文字宽度;放不放得下由调用方的 ViewThatFits 判断。
+/// 不换行,整张的宽度就是文字宽度;放不放得下由调用方的 ViewThatFits 判断。
+/// 字号默认档固定(captionFixed / headlineFixed),但 **AX 档位实测仍随 Dynamic Type 放大 ~1.75×**
+/// (docs/overdue-sticky-note-results.md §6 第 7 行):贴纸完整不截字,只是会高出调用方的 44pt 槽位。
+/// 要不要设字号上限待拍板,这里先不动。
 struct OverdueNoteView: View {
     /// 存「哪天收起的」。HomeView 是泛型,不能有静态存储属性,所以键放在这里。
     static let hiddenDayKey = "overdueNoteHiddenDay"
