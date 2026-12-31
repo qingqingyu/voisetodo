@@ -38,7 +38,10 @@ struct OverduePickSheet: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        // 只算一次:下面 4 处引用(含 ForEach 行闭包里的 `older.last`),计算属性会在每次 body 重算时
+        // 逐处重新分组 + 排序,而 picked 每点一行就触发一次重算。
+        let older = olderRows
+        return VStack(spacing: 0) {
             titleRow
 
             ScrollView {
@@ -54,11 +57,11 @@ struct OverduePickSheet: View {
                             }
                         }
                     }
-                    if !olderRows.isEmpty {
-                        sectionHeader(Text(String(localized: "home.overdue.pick.older")), count: olderRows.count)
+                    if !older.isEmpty {
+                        sectionHeader(Text(String(localized: "home.overdue.pick.older")), count: older.count)
                         card {
-                            ForEach(olderRows) { todo in
-                                row(todo, showsDate: true, showsHairline: olderRows.last?.id != todo.id)
+                            ForEach(older) { todo in
+                                row(todo, showsDate: true, showsHairline: older.last?.id != todo.id)
                             }
                         }
                     }
@@ -150,7 +153,9 @@ struct OverduePickSheet: View {
             // 标题是唯一可伸缩的子视图,拿剩余宽度(放不下就换行);勾选圈 / 日期 / 分类点都是定宽,
             // HStack 先给定宽的分配,再轮到标题。**不给标题 layoutPriority(1)**:那样标题会先吃光
             // 剩余宽度,右边的日期 Text 被压成 0 宽、逐字竖排(实测行撑到 113pt);长标题换行时
-            // 同样会把分类点顶出卡片。同 CalendarImportView.eventRow 的做法。
+            // 同样会把分类点顶出卡片。参照 CalendarImportView.eventRow 的只是「标题 maxWidth: .infinity
+            // 当唯一可伸缩项」——它那边的 layoutPriority(1) 是对右侧勾选图标的纵向优先,这里不照搬;
+            // 它的 lineLimit(2) 也不照搬(任务书要求换行不截断)。
             HStack(spacing: WarmSpacing.sm) {
                 checkCircle(isOn: isOn)
                 Text(todo.title)

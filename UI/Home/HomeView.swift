@@ -1928,7 +1928,7 @@ struct HomeView<Store: HomeTodoStore>: View {
     /// 日历页便利贴的数据(docs/overdue-sticky-note-task.md);nil = 现在不该出现。
     /// 便宜的条件放前面:折叠手势期间头部每帧都会重算。
     /// 只在看本月(收成周条时是本周)、列表可见、日历没在报错、今天没收起过时出现;
-    /// 只剩更早的也不出现(没有可勾的)。
+    /// 只剩更早的也不出现——便利贴只数最近 7 天的件数(任务书 §1.2 第 5 条)。
     private var overdueNoteGroups: HomeCalendarState.OverdueGroups? {
         guard selectedBottomTab == .calendar, isListVisible,
               calendarLoadState != .error, isViewingCurrentPeriod else { return nil }

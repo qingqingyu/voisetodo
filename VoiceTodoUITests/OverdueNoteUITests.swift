@@ -86,6 +86,16 @@ final class OverdueNoteUITests: XCTestCase {
         }
     }
 
+    /// 等一小段时间,确认便利贴**始终**都在(对照「收起后消失」的用例:收起是同步改 @AppStorage,
+    /// 回归成「关清单也收起」会在 dismiss 完成的那一帧就没了)。
+    private func assertNoteStaysPresent(_ what: String, seconds: TimeInterval = 2) {
+        let deadline = Date().addingTimeInterval(seconds)
+        while Date() < deadline {
+            XCTAssertTrue(note.exists, "\(what):便利贴应该一直在")
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+    }
+
     private func attachScreenshot(_ name: String) {
         Thread.sleep(forTimeInterval: 0.3)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -171,5 +181,27 @@ final class OverdueNoteUITests: XCTestCase {
         appHelper.launchWithPresetTodos([todo("续费域名", daysAgo(20), category: .finance)])
         openCalendarTab()
         assertNoteStaysAbsent("只剩 7 天以前的")
+    }
+
+    /// 关掉清单、没点移动:便利贴还在(任务书 §1.3「关掉清单,没点移动 → 还在」),也没写库——
+    /// 不出「撤销」提示。顺带验 §1.2 第 1 条「只在日历页」:今日页没有,切回来又有。
+    func testCloseWithoutSubmitKeepsNote() {
+        appHelper.launchWithPresetTodos([todo("交水电费", daysAgo(1), category: .finance)])
+        openCalendarTab()
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "有昨天没做完的,应该出现便利贴")
+
+        note.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "点便利贴应该弹出清单")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "点 × 后清单收起")
+        XCTAssertFalse(undo.exists, "没点移动就关掉清单,不该写库、不该有「撤销」提示")
+        assertNoteStaysPresent("关掉清单没点移动")
+
+        todayTab.tap()
+        XCTAssertTrue(monthTitle.waitForNonExistence(timeout: 5), "切到今日页后月视图大标题应该消失")
+        assertNoteStaysAbsent("今日页")
+        calendarTab.tap()
+        XCTAssertTrue(monthTitle.waitForExistence(timeout: 5), "切回日历页后月视图大标题应该出现")
+        XCTAssertTrue(note.waitForExistence(timeout: 3), "切回日历页,便利贴应该回来")
     }
 }
