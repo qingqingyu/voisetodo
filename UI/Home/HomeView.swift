@@ -1941,7 +1941,7 @@ struct HomeView<Store: HomeTodoStore>: View {
         return groups.recent.isEmpty ? nil : groups
     }
 
-    /// 便利贴在标题行里的位置。布局上只占 44pt 高,头部总高仍是 100pt;
+    /// 便利贴在标题行里的位置。布局上只占 44pt 高,默认字号下头部总高仍是 100pt;
     /// 便利贴本身约 50pt,上下各多画 3pt。贴纸的字号上限锁在默认档(见 OverdueNoteView),
     /// 任何系统字号下都是这个尺寸;头部本身仍随 Dynamic Type 变高,与便利贴无关。
     private func overdueNoteSlot(_ groups: HomeCalendarState.OverdueGroups) -> some View {

@@ -306,6 +306,14 @@ final class OverdueNoteShotsTests: XCTestCase {
         print("MEASURE_SHOT \(name) {\(lines.joined(separator: ","))}")
     }
 
+    /// 字号上限的回归断言:贴纸与默认档同大小(17 Pro 中文实测 102.3×53.6,见 test01)。
+    /// 不锁的话 AX 档位是 177×94.9;只量不断言的话,上限被人拿掉套件照样绿。
+    private func assertNoteDefaultSize() {
+        XCTAssertTrue(note.waitForExistence(timeout: 3), "便利贴应出现")
+        XCTAssertEqual(note.frame.width, 102.3, accuracy: 0.5, "贴纸宽度应与默认档一致")
+        XCTAssertEqual(note.frame.height, 53.6, accuracy: 0.5, "贴纸高度应与默认档一致")
+    }
+
     // MARK: - §6 第 1 行:17 Pro,日历页,三语
 
     func test01_NoteThreeLanguages_Pro() throws {
@@ -416,6 +424,7 @@ final class OverdueNoteShotsTests: XCTestCase {
         openCalendarTab(zh)
         // 贴纸字号上限锁在默认档(OverdueNoteView.dynamicTypeSize(...large),用户 2027-01-01 拍板):
         // AX3 下贴纸 frame 应与默认档一致(102.3×53.6 / × 点击区同默认),头部仍随 Dynamic Type 变高。
+        assertNoteDefaultSize()
         measureAndCapture("note-ax3-zh", lang: zh)
     }
 
@@ -428,6 +437,7 @@ final class OverdueNoteShotsTests: XCTestCase {
         ])
         XCTAssertTrue(waitForHome(), "首页应出现")
         openCalendarTab(zh)
+        assertNoteDefaultSize()
         measureAndCapture("note-xxxl-zh", lang: zh)
     }
 

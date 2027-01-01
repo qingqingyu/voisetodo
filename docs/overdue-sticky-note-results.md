@@ -2,7 +2,7 @@
 
 > 任务书:`docs/overdue-sticky-note-task.md`。代码基线 `main` @ `9f6f1c3`,任务分支 `task/overdue-sticky-note`
 > (从 `origin/claude/modest-galileo-u7m2g2` 开出)。任务书原定只推分支、不合 `main`;2027-01-01 分支快进合入
-> `main`(`b7697e26`),合入后又在 `main` 上做了一轮跨提交的总 review(见 §1 末行、§3、§7)。
+> `main`(`b7697e26`),合入后又在 `main` 上做了一轮跨提交的总 review(见 §1 `4feb033f` 行、§3、§7)。
 > 所有数值来自 `VoiceTodoUITests/OverdueNoteShotsTests` 在模拟器上的实测(a11y 树 frame,单位 pt),
 > 「改之前」在提交 1(`1bc31146`,便利贴尚不存在)上跑同一套用例、同一份种子。
 > 截图在 `docs/overdue-sticky-note-shots/`,文件名按任务书 §6。实测日期:2026-12-31,
@@ -22,7 +22,8 @@
 | `9aebef5d` | 提交 2 的双 review 收敛修复:`OverduePickSheet` 标题行「移到今天」补 `layoutPriority(1)` + `lineLimit(1)` + `minimumScaleFactor(0.7)`,分节标题补 `lineLimit(1)` + `minimumScaleFactor(0.7)` 并在 `.isHeader` 前 `accessibilityElement(children: .combine)`(VoiceOver 读成「12月30日周三, 6」而不是两个标题);`OverdueNoteView` / `HomeView` 只改注释,对齐 AX3 实测。默认字号下无视觉变化(按该提交说明);§6 的截图拍在这两笔之前(12-31),没有重拍 |
 | `b7697e26` | 提交 3 的双 review 收敛修复,只动测试与文档、不改 App:`OverdueNoteShotsTests` tearDown 改 `appHelper?.app.terminate()`(门禁在 setUp 里 `XCTSkip` 后原强解包崩 runner,不带门禁的全量 UI 跑每条崩一次)、`monthTitle` 正则英文分支枚举月份名(原 `^[A-Z][a-z]{2}$` 会同时命中星期行)、删 `Lang` 无人读的字段 / 抽 `frameLine`;`OverdueNoteUITests` 日期期望套 App 同一条年份规则(跨年后不再假红)、`openCalendarTab` 等月标题出现(负向断言先有正向对照)、`testDismissHidesForToday` 切页两头都确认 |
 | `4feb033f` | 合入 `main` 后的跨提交总 review(收敛修复):补 `testCloseWithoutSubmitKeepsNote`(§1.3「关掉清单没点移动 → 还在」+ §1.2「只在日历页」,此前零覆盖);三处注释对齐最终代码 / 文档(`OverduePickSheet` 行标题参照说明、`OverdueNoteView` 的 AX3 结果文档指向、`HomeView.overdueNoteGroups` 的「只剩更早不出现」原因);`OverduePickSheet.body` 把 `olderRows` 收成局部 `let` 只算一次(原 4 处引用含 ForEach 行闭包,每次 body 重算逐处重新分组排序;无视觉变化);本文补 `b7697e26` 行、合入说明与 §7 第 9 条覆盖缺口 |
-| 本轮提交 | 用户 2027-01-01 对 §6 / §7 待拍板项的落地(见 §8):便利贴字号上限锁在默认档;`moveTodosToToday` 补「已在今天跳过」guard;`overdueDaySections` 改显式过滤(+1 单测);清单判「今年」用打开那一刻的语义今天(`OverduePick` / `OverduePickSheet` 多一个 `today`);截图套件加 test09(XXXL 边界);重拍 `note-ax3-zh` |
+| `0e0447d8` | 用户 2027-01-01 对 §6 / §7 待拍板项的落地(见 §8):便利贴字号上限锁在默认档;`moveTodosToToday` 补「已在今天跳过」guard;`overdueDaySections` 改显式过滤(+1 单测);清单判「今年」用打开那一刻的语义今天(`OverduePick` / `OverduePickSheet` 多一个 `today`);截图套件加 test09(XXXL 边界);重拍 `note-ax3-zh` |
+| 本轮提交 | `0e0447d8` 的双 review 收敛修复(4 轮,产品代码零问题):截图套件加 `assertNoteDefaultSize()`——test07 / test09 从只量不断言改为断言贴纸 102.3×53.6,字号上限被拿掉套件会红;`overdueNoteSlot` 注释补回「默认字号下」;本文修 §7 第 10 条断句、§5 第 2 行改为上限落地后的现状、§3 的 9 用例与 SE 跳过数标注、两处指向与复跑记录的时间点 |
 
 ## 2. 提交 0 为了让基线通过改了什么
 
@@ -48,7 +49,7 @@
 - `OverdueNoteUITests` 四用例:`testMoveAndUndo`(移动和撤销)、`testDismissHidesForToday`(点 ×:切页 / 重启后仍无)、
   `testOnlyOlderShowsNoNote`(只有更早的不出现)、`testCloseWithoutSubmitKeepsNote`(关掉清单没点移动:便利贴还在、
   无「撤销」提示;今日页没有、切回日历页又有。合入 `main` 后补,此前 §1.3 这一行零覆盖)。
-- 截图套件 `OverdueNoteShotsTests` 9 用例(2027-01-01 加 test09 XXXL 边界):17 Pro 8 通过 1 跳过(SE / Pro Max 专属);SE 1 通过 7 跳过;
+- 截图套件 `OverdueNoteShotsTests` 9 用例(2027-01-01 加 test09 XXXL 边界):17 Pro 8 通过 1 跳过(SE / Pro Max 专属);SE 1 通过 7 跳过(test09 加入前跑的);
   Pro Max 1 通过(只跑了 `test02`);「改之前」轮在提交 1 上跑 `test05` / `test06` 两张,均通过。跳过都是设备路由。
 - SE 上另跑 `OverdueNoteUITests/testDismissHidesForToday`:通过(XCUITest 点元素中心)。
 - 真机测试:没跑(见 §7)。
@@ -70,8 +71,8 @@ frame 全部取 a11y 树。齿轮 44×44 与标题行同高同位,是标题行�
 
 补充:便利贴和额度胶囊并排——模拟器没订阅也连不上额度服务,胶囊不渲染,**没截到**,只能真机看。
 
-2027-01-01(合入 `main` 后总 review)在 17 Pro 上复跑整套 7 通过 1 跳过:头部高度、三语贴纸 frame、AX3 贴纸 / 对照组头部、
-× 点击区各项与上表一致;只有第 4 行的「月格事件条」变成 18 → 15——日期跨过月边界,更早 6 件落到上月网格外,
+2027-01-01(合入 `main` 后总 review,在字号上限拍板之前)在 17 Pro 上复跑整套 7 通过 1 跳过:头部高度、三语贴纸 frame、
+对照组头部、× 点击区各项与上表一致,AX3 贴纸是拍板前留档的 177×94.9;只有第 4 行的「月格事件条」变成 18 → 15——日期跨过月边界,更早 6 件落到上月网格外,
 这个数随日期变,不可跨日比。
 
 ## 5. 风险(§4 逐条)
@@ -79,7 +80,7 @@ frame 全部取 a11y 树。齿轮 44×44 与标题行同高同位,是标题行�
 | # | 风险 | 实测 |
 |---|---|---|
 | 1 | 标题行宽度没量过;没有便利贴时要和改前一样 | **改前改后一致**(§4 第 5、6 行,a11y frame 相等 + 像素差只剩时钟)。有便利贴时贴纸与月份 / 齿轮都不相交(§4 第 1、2 行)。任务书 §2.2 那张「胶囊在 402 / 390 / 375 上缩成 Pro」的表**没验证**——模拟器不渲染胶囊 |
-| 2 | × 可能不好点 | 默认字号 17 Pro:点击区 44×45 @ y 42.8–87.9,状态栏 0–62,**约 20pt 伸进状态栏,剩 ~25pt 可点**(任务书估 ~27);× 视觉圆顶 55.4,在灵动岛下缘(≈48)以下 7pt,不相交。SE:点击区 y 0.1–45.2,状态栏 0–20,剩 ~25pt;视觉圆顶 12.6 进状态栏带 7.4pt,但不碰时间。XCUITest 在 17 Pro / SE 上点元素中心都命中(`testDismissHidesForToday` 两台都过;SE 的元素中心在状态栏线下 2.7pt)。**没按任务书整体下移 8pt**:默认档够用;真机误触率没测(见 §7)。AX3 档见 §6 第 7 行——点击区几乎全在状态栏里 |
+| 2 | × 可能不好点 | 默认字号 17 Pro:点击区 44×45 @ y 42.8–87.9,状态栏 0–62,**约 20pt 伸进状态栏,剩 ~25pt 可点**(任务书估 ~27);× 视觉圆顶 55.4,在灵动岛下缘(≈48)以下 7pt,不相交。SE:点击区 y 0.1–45.2,状态栏 0–20,剩 ~25pt;视觉圆顶 12.6 进状态栏带 7.4pt,但不碰时间。XCUITest 在 17 Pro / SE 上点元素中心都命中(`testDismissHidesForToday` 两台都过;SE 的元素中心在状态栏线下 2.7pt)。**没按任务书整体下移 8pt**:默认档够用;真机误触率没测(见 §7)。AX3 档:字号上限锁在默认档后点击区与默认档同大小、~30pt 在安全区线以下(§4 第 7 行);拍板前几乎全在状态栏里 |
 | 3 | 编译器类型检查超时 | **没出现**。`.sheet` 挂在 `headerView` 上,提交 2 一次编译通过,没抽标题组 |
 | 4 | 折叠手势变卡 | **没验证**(真机)。实现上头部每次重算只多一个 `overdueNoteGroups`:先过 4 个便宜的 guard,再做一次数组过滤 + 排序,工作集 ≤ 几百条 |
 
@@ -109,8 +110,8 @@ frame 全部取 a11y 树。齿轮 44×44 与标题行同高同位,是标题行�
    §1.3 / §1.5「有没移成的 → 还在 + 报 storageError」(要注入写库失败,`moveTodosToToday` 是 HomeView 私有方法);
    §1.4「清单开着时不跟数据变」(开着清单时改库)。
 10. ~~`moveTodosToToday` 没有镜像单条 `moveTodo` 的「已在目标日 → 跳过」guard~~ 已补(2027-01-01 拍板,见 §6 第 7 条);这条路径(Siri 在清单开着时挪任务)没有自动化用例。
-    只在清单开着时条目被别的路径挪到今天才可达——App 内没有这条路径(清单是 modal),Siri intent 理论上能;后果是对已在今天
-
+    只在清单开着时条目被别的路径挪到今天才可达——App 内没有这条路径(清单是 modal),Siri intent 理论上能;补之前是对已在今天
+    的条目再写一次库(不记推迟)、提示计数含它,现在直接跳过。
 11. 「7 天以前」整组放在一张非 lazy 的 `card`(VStack)里,`LazyVStack` 只在直接子视图级 lazy——几百件更早的时滚到底部会
     一次构建全部行,可能有一次可感知卡顿(同上来源)。按天拆卡会改原型单卡视觉、偏离任务书「单独一组」。建议真机
     Instruments 看几百件时的滚动再定。用户 2027-01-01 拍板:**先真机测,卡再改**;本轮不动。
