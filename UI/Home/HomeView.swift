@@ -1152,7 +1152,7 @@ struct HomeView<Store: HomeTodoStore>: View {
         // 便利贴清单:挂在 headerView 上(homeRootAndOverlays / body 那串修饰符已贴着类型检查上限),
         // 不挂在便利贴上——便利贴一收起,清单会跟着没。收起后才写库(moveOverduePicks)。
         .sheet(item: $overduePick, onDismiss: moveOverduePicks) { pick in
-            OverduePickSheet(groups: pick.groups, calendar: calendar) { ids in
+            OverduePickSheet(groups: pick.groups, calendar: calendar, today: pick.today) { ids in
                 overduePickedIDs = ids
                 overduePick = nil
             }
@@ -1941,11 +1941,9 @@ struct HomeView<Store: HomeTodoStore>: View {
         return groups.recent.isEmpty ? nil : groups
     }
 
-    /// 便利贴在标题行里的位置。布局上只占 44pt 高,默认字号下头部总高仍是 100pt;
-    /// 便利贴本身约 50pt,上下各多画 3pt。
-    /// AX 档位下贴纸随 Dynamic Type 放大(AX3 实测 ~95pt 高),上下各溢出槽位 ~25pt、× 点击区
-    /// 大半落进状态栏(头部本身也随 Dynamic Type 变高,与便利贴无关)。是否给贴纸设字号上限
-    /// 待拍板(docs/overdue-sticky-note-results.md §7 第 6 条),这里先不动。
+    /// 便利贴在标题行里的位置。布局上只占 44pt 高,头部总高仍是 100pt;
+    /// 便利贴本身约 50pt,上下各多画 3pt。贴纸的字号上限锁在默认档(见 OverdueNoteView),
+    /// 任何系统字号下都是这个尺寸;头部本身仍随 Dynamic Type 变高,与便利贴无关。
     private func overdueNoteSlot(_ groups: HomeCalendarState.OverdueGroups) -> some View {
         ViewThatFits(in: .horizontal) {
             OverdueNoteView(
@@ -1953,7 +1951,8 @@ struct HomeView<Store: HomeTodoStore>: View {
                 onOpen: {
                     HapticFeedback.light()
                     overduePickedIDs = []
-                    overduePick = OverduePick(groups: groups)
+                    // 「今天」和任务一样取打开那一刻的快照:清单跨过 0 点也不会把年份判错。
+                    overduePick = OverduePick(groups: groups, today: semanticToday)
                 },
                 onDismiss: {
                     overdueNoteHiddenDay = TodoOccurrenceData.dayKey(for: semanticToday, calendar: calendar)
@@ -3194,6 +3193,9 @@ struct HomeView<Store: HomeTodoStore>: View {
         for id in ids {
             // 清单开着的时候,小组件可能已经把它划掉了。
             guard let todo = store.findTodo(by: id), !todo.isCompleted, todo.abandonedAt == nil else { continue }
+            // 已经在今天的不动、不计数——与单条 moveTodo 同一条规则。清单是 modal,App 内走不到这里;
+            // Siri / 快捷指令在清单开着时把某条挪到今天才会命中(用户 2027-01-01 拍板补上)。
+            if let due = todo.dueDate, calendar.isDate(due, inSameDayAs: today) { continue }
             do {
                 try coordinator.updateTodoDetail(id, update: rescheduleUpdate(for: todo, toDay: today))
                 moved.append(todo)

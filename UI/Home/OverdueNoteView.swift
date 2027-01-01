@@ -2,9 +2,10 @@ import SwiftUI
 
 /// 日历页标题右边的便利贴:「N 件没做完 / 移到今天 ›」。点它打开清单,点右上角 × 今天收起。
 /// 不换行,整张的宽度就是文字宽度;放不放得下由调用方的 ViewThatFits 判断。
-/// 字号默认档固定(captionFixed / headlineFixed),但 **AX 档位实测仍随 Dynamic Type 放大 ~1.75×**
-/// (docs/overdue-sticky-note-results.md §4 第 7 行、§6 第 3 条):贴纸完整不截字,只是会高出调用方的
-/// 44pt 槽位。要不要设字号上限待拍板,这里先不动。
+/// 字号在任何系统字号下都保持设计大小:`captionFixed / headlineFixed` 在普通档位不缩放,但 AX 档位
+/// 实测仍会放大 ~1.75×(贴纸 102×54 → 177×95,× 点击区被顶进状态栏基本点不到),所以整张贴纸的
+/// Dynamic Type 上限锁在默认档 `.large`(用户 2027-01-01 拍板;实测见
+/// docs/overdue-sticky-note-results.md §4 第 7 行)。
 struct OverdueNoteView: View {
     /// 存「哪天收起的」。HomeView 是泛型,不能有静态存储属性,所以键放在这里。
     static let hiddenDayKey = "overdueNoteHiddenDay"
@@ -42,6 +43,8 @@ struct OverdueNoteView: View {
         .accessibilityIdentifier("OverdueNote")   // 必须写在 overlay 前面,否则会盖掉 × 自己的
         .overlay(alignment: .topTrailing) { dismissButton }
         .rotationEffect(.degrees(-1.5))
+        // 字号上限锁在默认档(见类型注释)。
+        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 
     private var paper: some View {

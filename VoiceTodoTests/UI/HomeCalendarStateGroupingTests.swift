@@ -1079,6 +1079,17 @@ final class HomeCalendarStateGroupingTests: XCTestCase {
         XCTAssertEqual(sections.map { $0.todos.map(\.title) }, [["昨天上午", "昨天下午"], ["三天前"]])
     }
 
+    /// 没有日期的任务直接跳过,不归到任何一节(原为 `?? .distantPast` 兜底;上游 overdueGroups 保证不会有)。
+    func testOverdueDaySections_skipsTodosWithoutDate() {
+        let sections = HomeCalendarState.overdueDaySections(
+            [makeTodo(title: "三天前", dueDate: daysAgo(3)), makeTodo(title: "没日期", dueDate: nil),
+             makeTodo(title: "昨天", dueDate: daysAgo(1))],
+            calendar: calendar
+        )
+        XCTAssertEqual(sections.map { $0.todos.map(\.title) }, [["昨天"], ["三天前"]])
+        XCTAssertFalse(sections.flatMap(\.todos).contains { $0.dueDate == nil })
+    }
+
     /// 收起只管当天,第二天自动再出现。
     func testOverdueNote_hiddenOnlyForThatDay() {
         let hiddenDay = TodoOccurrenceData.dayKey(for: today, calendar: calendar)

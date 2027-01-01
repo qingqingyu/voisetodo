@@ -1,23 +1,33 @@
 import SwiftUI
 
-/// 点开便利贴那一刻的任务快照。
+/// 点开便利贴那一刻的任务快照:任务分组,加上那一刻的「语义今天」(判「今年」用,与首页同源)。
 struct OverduePick: Identifiable {
     let id = UUID()
     let groups: HomeCalendarState.OverdueGroups
+    let today: Date
 }
 
 struct OverduePickSheet: View {
     let groups: HomeCalendarState.OverdueGroups
     let calendar: Calendar
+    /// 打开那一刻的语义今天(HomeView.semanticToday)。更早那组的日期判「今年」用它,不用 Date():
+    /// 两者在 1 月 1 日 0 点到 startHour 之间不一样,用 Date() 会给去年的日子多带年份。
+    let today: Date
     /// 按清单里的先后给出勾选的 id。收起清单、写库都由调用方做。
     let onSubmit: ([UUID]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var picked: Set<UUID>
 
-    init(groups: HomeCalendarState.OverdueGroups, calendar: Calendar, onSubmit: @escaping ([UUID]) -> Void) {
+    init(
+        groups: HomeCalendarState.OverdueGroups,
+        calendar: Calendar,
+        today: Date,
+        onSubmit: @escaping ([UUID]) -> Void
+    ) {
         self.groups = groups
         self.calendar = calendar
+        self.today = today
         self.onSubmit = onSubmit
         _picked = State(initialValue: Set(groups.recent.map(\.id)))
     }
@@ -210,11 +220,11 @@ struct OverduePickSheet: View {
         .accessibilityHidden(true)
     }
 
-    /// 更早那行的日期:「12月30日」,不是今年的加年份。
+    /// 更早那行的日期:「12月30日」,不是今年的加年份。「今年」按打开那一刻的语义今天判。
     private func olderDateText(_ date: Date?) -> String {
         guard let date else { return "" }
         var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
-        if !calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
+        if !calendar.isDate(date, equalTo: today, toGranularity: .year) {
             style = style.year()
         }
         return date.formatted(style)

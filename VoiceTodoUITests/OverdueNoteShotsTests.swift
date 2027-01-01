@@ -414,9 +414,21 @@ final class OverdueNoteShotsTests: XCTestCase {
         ])
         XCTAssertTrue(waitForHome(), "首页应出现")
         openCalendarTab(zh)
-        // 要么完整画出来,要么不画:截图核对不许截字。frame 也打出来——固定字号字体在 AX 档位
-        // 实际会随 Dynamic Type 放大(实测),便利贴比默认档宽得多,是否还放得下看 frame 与窗口宽。
+        // 贴纸字号上限锁在默认档(OverdueNoteView.dynamicTypeSize(...large),用户 2027-01-01 拍板):
+        // AX3 下贴纸 frame 应与默认档一致(102.3×53.6 / × 点击区同默认),头部仍随 Dynamic Type 变高。
         measureAndCapture("note-ax3-zh", lang: zh)
+    }
+
+    /// 字号上限的上边界:XXXL(最大的普通档)下贴纸也应与默认档一致。
+    func test09_Note_XXXL() throws {
+        try skipIfBeforePhase()
+        try skipUnlessDevice(["pro"])
+        try launch(zh, seed: standardSeed(zh), extraArguments: [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL",
+        ])
+        XCTAssertTrue(waitForHome(), "首页应出现")
+        openCalendarTab(zh)
+        measureAndCapture("note-xxxl-zh", lang: zh)
     }
 
     /// §6 第 7 行的对照:AX3 下**没有**过期任务时的头部高度。便利贴槽位固定 44pt、不参与撑高,

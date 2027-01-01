@@ -279,10 +279,14 @@ struct HomeCalendarState {
     }
 
     /// 清单按天分组:新的日子在上;同一天里保持传入的先后。
-    /// 传入的任务都应有 `dueDate`(即 `overdueGroups` 的结果):没有日期的会一起归到 `distantPast` 那一节。
+    /// 传入的任务都应有 `dueDate`(即 `overdueGroups` 的结果);没有日期的直接跳过、不归到任何一节——
+    /// 真出现说明上游口径错了,宁可少画一行也不把它画到「远古」那一节(用户 2027-01-01 拍板,原为 `?? .distantPast` 兜底)。
     static func overdueDaySections(_ todos: [TodoItemData], calendar: Calendar) -> [OverdueDaySection] {
-        Dictionary(grouping: todos) { calendar.startOfDay(for: $0.dueDate ?? .distantPast) }
-            .map { OverdueDaySection(day: $0.key, todos: $0.value) }
+        let dated = todos.compactMap { todo in
+            todo.dueDate.map { (day: calendar.startOfDay(for: $0), todo: todo) }
+        }
+        return Dictionary(grouping: dated, by: \.day)
+            .map { OverdueDaySection(day: $0.key, todos: $0.value.map(\.todo)) }
             .sorted { $0.day > $1.day }
     }
 
